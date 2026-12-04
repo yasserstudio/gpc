@@ -61,3 +61,4 @@ deepsec-findings-v2/
 /.claude/pruned-skills-*.txt
 /.claude/restore-pruned-skills.sh
 /.claude/worktrees/
+/cmux.json
