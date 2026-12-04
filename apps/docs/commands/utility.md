@@ -246,9 +246,9 @@ gpc update --check --output json | jq '.updateAvailable'
 **Update available:**
 
 ```
-Update available: 1.1.0 → 1.2.0
+Update available: 1.2.0 → 1.2.1
 Install method: homebrew
-Release: https://github.com/yasserstudio/gpc/releases/tag/v1.2.0
+Release: https://github.com/yasserstudio/gpc/releases/tag/v1.2.1
 
 Run: gpc update
 ```
@@ -256,18 +256,18 @@ Run: gpc update
 **Already on latest:**
 
 ```
-Already on latest version: v1.2.0
+Already on latest version: v1.2.1
 ```
 
 **`--output json` (update available):**
 
 ```json
 {
-  "current": "1.1.0",
-  "latest": "1.2.0",
+  "current": "1.2.0",
+  "latest": "1.2.1",
   "updateAvailable": true,
   "installMethod": "homebrew",
-  "releaseUrl": "https://github.com/yasserstudio/gpc/releases/tag/v1.2.0"
+  "releaseUrl": "https://github.com/yasserstudio/gpc/releases/tag/v1.2.1"
 }
 ```
 

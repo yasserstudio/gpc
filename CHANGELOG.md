@@ -7,6 +7,18 @@ Versioning: `0.9.x` pre-release series → `1.0.0` public launch.
 
 ---
 
+## v1.2.1
+
+A patch release: `--rollout 100` works, and developer verification dates follow Google's global rollout.
+
+- fix: `--rollout 100` releases to all users instead of failing with "User fraction must be ... lower than one". It affected `gpc publish`, `releases upload`, `releases promote` and `releases assign`. `releases rollout increase --to 100` and a release train stage with `"rollout": 100` now complete the rollout.
+- fix: `releases upload --rollout 10` without `--status` failed because Google rejects a completed release with a rollout fraction. A staged rollout is now sent as in progress unless you pass `--status halted`.
+- fix: a `--status` that Google would reject next to the rollout (`--rollout 100 --status inProgress`, `--rollout 10 --status completed`) fails before any upload with `RELEASE_STATUS_CONFLICT` (exit 2).
+- fix: developer verification. `gpc preflight`, `gpc verify`, `gpc verify checklist` and `gpc doctor` now say the global rollout begins in January 2027 and that Google asks every developer to verify and register their apps by March 1, 2027. They described only the four-country start. `gpc verify --json` fields are unchanged.
+- docs: the users and grants pages, `grants create --help` and the llms files list the permission names Google accepts (`CAN_SEE_ALL_APPS`, `CAN_ACCESS_APP`, ...). They used to show values such as `ADMIN` that Google rejects.
+
+**Tests:** 3,223 (+34).
+
 ## v1.2.0
 
 A minor release: GPC now creates, checks and targets subscription retention offers, and reads what happens after a subscriber accepts one. **CI impact:** `gpc purchases subscription cancel`, `cancel-v2`, `defer`, `defer-v2`, `target-offer` and `untarget-offer` now need `--yes` in a non-interactive run, like refunds (see below).

@@ -1,5 +1,24 @@
 # @gpc-cli/cli
 
+## 1.2.1
+
+### Patch Changes
+
+- 0dc4b70: `--rollout 100` now releases to all users instead of failing. Google accepts a staged rollout fraction only below 1, and GPC sent 100% as a fraction of 1.0, so `gpc publish`, `releases upload`, `releases promote` and `releases assign` failed with "User fraction must be ... lower than one" (GH #129). A 100% rollout is now sent as a completed release with no fraction. `releases rollout increase --to 100` and a release train stage with `"rollout": 100` now complete the rollout.
+
+  `releases upload --rollout 10` without `--status` failed too: `--status` defaulted to `completed`, and Google rejects a completed release with a fraction ("COMPLETED release must not have fraction"). A staged rollout is now sent as `inProgress` unless you pass `--status halted`.
+
+  A `--status` that Google would reject next to the rollout (`--rollout 100 --status inProgress`, `--rollout 10 --status completed`) now fails before any upload, release notes or dry-run output, with the new code `RELEASE_STATUS_CONFLICT` (exit 2). The SDK exports `resolveReleaseRollout` for the same check.
+
+- 1ecb1cb: Docs and help taught permission names Google does not accept. `gpc users invite/update --role` takes Google's developer-level values (`CAN_SEE_ALL_APPS`, `CAN_VIEW_FINANCIAL_DATA_GLOBAL`, ...; there is no `ADMIN`), and `--grant` and `gpc grants --permissions` take the app-level values (`CAN_ACCESS_APP`, `CAN_MANAGE_TRACK_APKS`, ...). The users and grants pages, the `grants create --help` example and the llms files now list the real values, and the docs check rejects any other value. GPC still sends the values as given.
+- ef5ad7b: Developer verification dates follow Google's update: after the September 30, 2026 start in Brazil, Indonesia, Singapore and Thailand, the global rollout begins in January 2027 and expands over several months, and Google asks every developer to verify and register their apps by March 1, 2027. The preflight `policy-developer-verification` advisory, `gpc verify`, `gpc verify checklist` and `gpc doctor` now say so (they still described the four-country phase only). Wording only: `gpc verify --json` keeps its `enforcement` fields unchanged.
+
+  The timeline now lives in one core module (`DEVELOPER_VERIFICATION`, `describeVerificationDeadline`), so `gpc doctor` no longer keeps quoting March 1, 2027 after that date passes, and the signing-key reminders in `gpc doctor` and `gpc preflight` point at the same date.
+
+- Updated dependencies [0dc4b70]
+- Updated dependencies [ef5ad7b]
+  - @gpc-cli/core@0.12.1
+
 ## 1.2.0
 
 ### Minor Changes
