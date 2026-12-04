@@ -48,30 +48,30 @@ gpc doctor [--json] [--score] [--badge] [--verify] [--keystore <path>] [--store-
 
 ### Checks performed
 
-| Check                         | What it verifies                                                                                          |
-| ----------------------------- | --------------------------------------------------------------------------------------------------------- |
-| `node`                        | Node.js ≥ 20                                                                                              |
-| `config`                      | Config file loads without errors                                                                          |
-| `default-app`                 | A default package name is configured                                                                      |
-| `package-name`                | Package name matches Android naming rules                                                                 |
-| `config-dir`                  | Config directory is readable and writable                                                                 |
-| `cache-dir`                   | Cache directory is readable and writable                                                                  |
-| `service-account-file`        | SA key file exists and is readable (if configured)                                                        |
-| `service-account-permissions` | SA key file is not group/world-readable (Unix)                                                            |
-| `profile`                     | `GPC_PROFILE` env var points to a known profile                                                           |
-| `proxy`                       | Proxy URL is valid (if `HTTPS_PROXY` etc. are set)                                                        |
-| `ca-cert`                     | CA cert file exists (if `GPC_CA_CERT` is set)                                                             |
-| `dns`                         | Both API endpoints resolve: `androidpublisher.googleapis.com` and `playdeveloperreporting.googleapis.com` |
-| `auth`                        | Credentials load and authenticate successfully                                                            |
-| `api-connectivity`            | Access token can be obtained from Google                                                                  |
-| `verification-deadline`       | Days remaining until Android developer verification enforcement (September 30, 2026)                      |
-| `stale-cache`                 | Warns if cached `gpc status` data is older than 7 days                                                    |
-| `shell-completion`            | Detects whether shell completions are installed for your shell (bash/zsh)                                 |
-| `quota`                       | API quota proximity: warns if daily or per-minute usage exceeds 80%                                       |
-| `reports-bucket`              | Play reports bucket is readable (warns when the "download bulk reports" grant is missing)                 |
-| `plugin-*`                    | Plugin health: verifies each configured plugin loads without errors                                       |
-| `signing-api` _(--verify)_    | Fetches Play signing certificate fingerprint from generatedApks                                           |
-| `signing-local` _(--verify)_  | Compares local keystore fingerprint against Play signing certificate                                      |
+| Check                         | What it verifies                                                                                                                                           |
+| ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `node`                        | Node.js ≥ 20                                                                                                                                               |
+| `config`                      | Config file loads without errors                                                                                                                           |
+| `default-app`                 | A default package name is configured                                                                                                                       |
+| `package-name`                | Package name matches Android naming rules                                                                                                                  |
+| `config-dir`                  | Config directory is readable and writable                                                                                                                  |
+| `cache-dir`                   | Cache directory is readable and writable                                                                                                                   |
+| `service-account-file`        | SA key file exists and is readable (if configured)                                                                                                         |
+| `service-account-permissions` | SA key file is not group/world-readable (Unix)                                                                                                             |
+| `profile`                     | `GPC_PROFILE` env var points to a known profile                                                                                                            |
+| `proxy`                       | Proxy URL is valid (if `HTTPS_PROXY` etc. are set)                                                                                                         |
+| `ca-cert`                     | CA cert file exists (if `GPC_CA_CERT` is set)                                                                                                              |
+| `dns`                         | Both API endpoints resolve: `androidpublisher.googleapis.com` and `playdeveloperreporting.googleapis.com`                                                  |
+| `auth`                        | Credentials load and authenticate successfully                                                                                                             |
+| `api-connectivity`            | Access token can be obtained from Google                                                                                                                   |
+| `verification-deadline`       | Android developer verification timeline: days until the September 30, 2026 start, then the January 2027 global rollout and March 1, 2027 registration date |
+| `stale-cache`                 | Warns if cached `gpc status` data is older than 7 days                                                                                                     |
+| `shell-completion`            | Detects whether shell completions are installed for your shell (bash/zsh)                                                                                  |
+| `quota`                       | API quota proximity: warns if daily or per-minute usage exceeds 80%                                                                                        |
+| `reports-bucket`              | Play reports bucket is readable (warns when the "download bulk reports" grant is missing)                                                                  |
+| `plugin-*`                    | Plugin health: verifies each configured plugin loads without errors                                                                                        |
+| `signing-api` _(--verify)_    | Fetches Play signing certificate fingerprint from generatedApks                                                                                            |
+| `signing-local` _(--verify)_  | Compares local keystore fingerprint against Play signing certificate                                                                                       |
 
 ### Release-readiness score
 

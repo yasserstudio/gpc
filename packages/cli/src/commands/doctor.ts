@@ -585,7 +585,7 @@ export function checkVerificationDeadline(): CheckResult {
     name: "verification",
     status: "warn",
     message:
-      "Android developer verification is enforced since September 30, 2026 (BR/ID/SG/TH). Ensure your account is verified.",
+      "Android developer verification is enforced since September 30, 2026 (BR/ID/SG/TH) and rolls out globally from January 2027. Verify your account and register every app by March 1, 2027.",
     suggestion: "Run 'gpc verify checklist' to check your readiness",
   };
 }

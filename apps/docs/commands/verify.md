@@ -11,7 +11,7 @@ outline: deep
 
 ## Overview
 
-Google is rolling out mandatory [developer verification](https://developer.android.com/developer-verification) for all Android apps on certified devices. Enforcement begins September 30, 2026 in Brazil, Indonesia, Singapore, and Thailand.
+Google is rolling out mandatory [developer verification](https://developer.android.com/developer-verification) for all Android apps on certified devices. Enforcement began September 30, 2026 in Brazil, Indonesia, Singapore, and Thailand. The global rollout starts in January 2027 and expands over several months; Google asks every developer to verify and register their apps by March 1, 2027.
 
 `gpc verify` shows your verification status with account-aware app info, signing key enrollment, and contextual action items. `gpc verify checklist` walks through every readiness step.
 
@@ -37,7 +37,7 @@ gpc verify checklist [options]
 
 Interactive readiness walkthrough. Auto-detects account access, bundle uploads, and Play App Signing enrollment. Prompts for manual steps (identity verification, auto-registration review, additional keys).
 
-The checklist also carries dated policy items you cannot auto-detect: the September 30, 2026 verification enforcement start, the July 15, 2026 app registration mandate, the February 2027 [memory quality requirements](/guide/preflight-deep-dive#play-quality-requirements-landing-in-2027), and the April 2027 Zero-Tap Sign-In requirement (Android Restore Credentials API, games currently exempt).
+The checklist also carries dated policy items you cannot auto-detect: the verification enforcement timeline (September 30, 2026 in four countries, global from January 2027, apps registered by March 1, 2027), the July 15, 2026 app registration mandate, the February 2027 [memory quality requirements](/guide/preflight-deep-dive#play-quality-requirements-landing-in-2027), and the April 2027 Zero-Tap Sign-In requirement (Android Restore Credentials API, games currently exempt).
 
 In non-interactive mode (CI, piped output, `--no-interactive`), all items are shown without prompts and a markdown report is printed.
 
@@ -78,7 +78,7 @@ Developer Verification Checklist
   Answer Y/N for items we cannot auto-detect.
 
 Have you completed identity verification in Play Console? [y/N]: y
-Have you reviewed the September 30, 2026 enforcement timeline (Brazil, Indonesia, Singapore, Thailand)? [y/N]: y
+Have you reviewed the enforcement timeline (Brazil, Indonesia, Singapore, Thailand since September 30, 2026; global from January 2027, apps registered by March 1, 2027)? [y/N]: y
 Have you reviewed your auto-registration results in Play Console? [y/N]: y
 Is every app on your account registered in Play Console? [y/N]: n
 Have you reviewed the February 2027 memory and DEX optimization quality requirements? [y/N]: n

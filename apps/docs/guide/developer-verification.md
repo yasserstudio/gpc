@@ -106,7 +106,8 @@ This is designed to break the cycle of scam-driven coercion while preserving cho
 | **July 15, 2026**      | Play policy reiterates that all Play apps must be registered in Play Console; unregistered apps risk removal    |
 | **August 2026**        | Limited distribution and advanced flow launch globally                                                          |
 | **September 30, 2026** | Enforcement begins in Brazil, Indonesia, Singapore, Thailand                                                    |
-| **2027+**              | Global enforcement rollout                                                                                      |
+| **January 2027**       | Global rollout begins with seven app stores, Google Play among them, and expands over several months            |
+| **March 1, 2027**      | Date by which Google asks every developer to verify and register their apps                                     |
 
 ## Key concepts
 

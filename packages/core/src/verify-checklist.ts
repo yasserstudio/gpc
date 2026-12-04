@@ -57,7 +57,7 @@ export function buildChecklist(input: ChecklistInput): ChecklistResult {
     resolveManualStep(
       "enforcement-markets",
       "Verification enforcement timeline reviewed",
-      "Enforcement begins September 30, 2026, first in Brazil, Indonesia, Singapore, and Thailand. Apps distributed there need a verified developer identity and a registered package name. Apps using Play App Signing are auto-registered.",
+      "Enforcement began September 30, 2026 in Brazil, Indonesia, Singapore, and Thailand. The global rollout starts in January 2027 with seven app stores, Google Play among them, and expands over several months. Google asks every developer to verify their identity and register their apps by March 1, 2027. Apps using Play App Signing are auto-registered.",
       VERIFICATION_PAGE,
       answers,
     ),

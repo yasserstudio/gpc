@@ -303,7 +303,7 @@ Run preflight on every release. Keep internal testing and beta tracks. Read the 
 
 Unlike the 9 offline scanners above, `gpc preflight signing` is an **online check** that requires authentication. It compares the signing certificate fingerprint across your two most recent bundle uploads to detect unintentional key changes.
 
-This is important for [developer verification](/guide/developer-verification): after enforcement begins (September 30, 2026), an unregistered signing key will block installation on certified Android devices.
+This is important for [developer verification](/guide/developer-verification): enforcement began September 30, 2026 in four countries and rolls out globally from January 2027, and an unregistered signing key blocks installation on certified Android devices where it applies.
 
 ### How it works
 

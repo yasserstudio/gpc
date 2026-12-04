@@ -11,6 +11,8 @@ import { isInteractive, promptConfirm } from "../prompt.js";
 const ENFORCEMENT_DATE = new Date("2026-09-30");
 const ENFORCEMENT_REGIONS = ["Brazil", "Indonesia", "Singapore", "Thailand"];
 const ENFORCEMENT_REGION_CODES = ["BR", "ID", "SG", "TH"];
+// Google's distributor guidance: global rollout from January 2027, apps registered by March 1, 2027.
+const GLOBAL_REGISTER_BY = new Date("2027-03-01");
 const API_HOST = "androidpublisher.googleapis.com";
 
 const RESOURCES = {
@@ -36,7 +38,12 @@ function formatDeadline(): string {
   if (days > 0) {
     return `Enforcement begins September 30, 2026 (${days} days, ${ENFORCEMENT_REGION_CODES.join("/")})`;
   }
-  return "Enforcement active. Verify your account is compliant.";
+  const toGlobal = Math.ceil((GLOBAL_REGISTER_BY.getTime() - Date.now()) / (1000 * 60 * 60 * 24));
+  const enforced = `Enforced since September 30, 2026 (${ENFORCEMENT_REGION_CODES.join("/")}).`;
+  if (toGlobal > 0) {
+    return `${enforced} Global rollout from January 2027: register every app by March 1, 2027 (${toGlobal} days).`;
+  }
+  return `${enforced} Global rollout under way since January 2027. Verify your account and apps are registered.`;
 }
 
 async function openUrl(url: string): Promise<void> {
@@ -337,7 +344,7 @@ export function registerVerifyCommand(program: Command): void {
           {
             id: "enforcement-markets",
             question:
-              "Have you reviewed the September 30, 2026 enforcement timeline (Brazil, Indonesia, Singapore, Thailand)?",
+              "Have you reviewed the enforcement timeline (Brazil, Indonesia, Singapore, Thailand since September 30, 2026; global from January 2027, apps registered by March 1, 2027)?",
           },
           {
             id: "auto-registration-reviewed",
