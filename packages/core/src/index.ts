@@ -40,6 +40,7 @@ export {
   diffReleases,
   fetchReleaseNotes,
   applyReleaseNotes,
+  resolveReleaseRollout,
 } from "./commands/releases.js";
 export type {
   UploadResult,

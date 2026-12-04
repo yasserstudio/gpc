@@ -35,7 +35,7 @@ gpc publish <file> [options]
 | Flag                            | Short | Type     | Default    | Description                                                                                |
 | ------------------------------- | ----- | -------- | ---------- | ------------------------------------------------------------------------------------------ |
 | `--track`                       |       | `string` | `internal` | Target track (`internal`, `alpha`, `beta`, `production`, or custom)                        |
-| `--rollout`                     |       | `number` |            | Staged rollout percentage (1-100)                                                          |
+| `--rollout`                     |       | `number` |            | Staged rollout percentage (1-100). 100 releases to all users, the same as leaving it out.  |
 | `--notes`                       |       | `string` |            | Release notes text (en-US)                                                                 |
 | `--notes-dir`                   |       | `string` |            | Directory with per-language release notes (`<dir>/<lang>.txt`)                             |
 | `--name`                        |       | `string` |            | Release name                                                                               |

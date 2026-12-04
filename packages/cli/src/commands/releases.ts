@@ -20,6 +20,7 @@ import {
   uploadExternallyHosted,
   diffReleases,
   fetchReleaseNotes,
+  resolveReleaseRollout,
   getVitalsCrashes,
   latestWorstValue,
   assertRateThreshold,
@@ -100,8 +101,7 @@ export function registerReleasesCommands(program: Command): void {
     )
     .option(
       "--status <status>",
-      "Release status: completed, inProgress, draft, halted",
-      "completed",
+      "Release status: completed, inProgress, draft, halted (default: completed, or inProgress with --rollout)",
     )
     .option("--mapping-type <type>", "Deobfuscation file type: proguard or nativeCode", "proguard")
     .option("--device-tier-config <id>", "Device tier config ID (or LATEST)")
@@ -234,6 +234,12 @@ export function registerReleasesCommands(program: Command): void {
           );
         }
       }
+
+      // Rollout/status conflicts fail here, before dry runs, notes or uploads.
+      resolveReleaseRollout(
+        options.rollout ? Number(options.rollout) / 100 : undefined,
+        options.status,
+      );
 
       if (
         options.mappingType &&
@@ -541,6 +547,12 @@ export function registerReleasesCommands(program: Command): void {
         }
       }
 
+      // Rollout/status conflicts fail here, before dry runs, notes or uploads.
+      resolveReleaseRollout(
+        options.rollout ? Number(options.rollout) / 100 : undefined,
+        options.status,
+      );
+
       if (isDryRun(program)) {
         printDryRun(
           {
@@ -582,7 +594,10 @@ export function registerReleasesCommands(program: Command): void {
     .description("Assign an already-uploaded version code to a track without re-uploading")
     .option("--track <track>", "Target track", "internal")
     .option("--status <status>", "Release status: completed, inProgress, draft, halted")
-    .option("--rollout <percent>", "Staged rollout percentage (sets status to inProgress)")
+    .option(
+      "--rollout <percent>",
+      "Staged rollout percentage (sets status to inProgress; 100 is a full release)",
+    )
     .option("--notes <text>", "Release notes (en-US)")
     .option("--name <name>", "Release name")
     .option(
@@ -640,6 +655,12 @@ export function registerReleasesCommands(program: Command): void {
           );
         }
       }
+
+      // Rollout/status conflicts fail here, before dry runs, notes or uploads.
+      resolveReleaseRollout(
+        options.rollout ? Number(options.rollout) / 100 : undefined,
+        options.status,
+      );
 
       const config = await loadConfig();
       const packageName = resolvePackageName(program.opts()["app"], config);

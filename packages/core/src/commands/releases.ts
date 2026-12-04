@@ -22,6 +22,51 @@ import { findBundle } from "./bundles.js";
 const BUNDLE_POLL_BACKOFF = [2_000, 3_000, 5_000, 8_000, 13_000, 21_000, 34_000];
 const REVIEW_PENDING_NEXT_STEP = "Send for review from Google Play Console > Publishing overview";
 
+/**
+ * Status and userFraction for a release, validated before any API call.
+ * Google accepts userFraction only in (0, 1) and only with status "inProgress"
+ * or "halted", so a 100% rollout (fraction 1) is a full release: "completed"
+ * with no fraction (GH #129). With no status given, a fraction below 1 means
+ * "inProgress" and no fraction (or 0) means "completed".
+ */
+export function resolveReleaseRollout(
+  userFraction?: number,
+  status?: string,
+): { status: Release["status"]; userFraction?: number } {
+  // 0 has always meant "no staged rollout" for SDK callers; keep it that way.
+  if (!userFraction) {
+    return { status: (status || "completed") as Release["status"] };
+  }
+  if (!Number.isFinite(userFraction) || userFraction < 0 || userFraction > 1) {
+    throw new GpcError(
+      "Rollout percentage must be between 0 and 1 (e.g., 0.1 for 10%)",
+      "RELEASE_INVALID_FRACTION",
+      2,
+      "Use a decimal value like 0.1 for 10%, 0.5 for 50%, or 1.0 for 100% (a full release).",
+    );
+  }
+  if (userFraction === 1) {
+    if (status && status !== "completed") {
+      throw new GpcError(
+        `A 100% rollout is a full release, so its status must be "completed" (got: ${status})`,
+        "RELEASE_STATUS_CONFLICT",
+        2,
+        "Remove --status to release to all users, or set a rollout below 100%.",
+      );
+    }
+    return { status: "completed" };
+  }
+  if (status && status !== "inProgress" && status !== "halted") {
+    throw new GpcError(
+      `A staged rollout needs status "inProgress" or "halted" (got: ${status})`,
+      "RELEASE_STATUS_CONFLICT",
+      2,
+      "Remove --status for a staged rollout, or remove --rollout to release to all users.",
+    );
+  }
+  return { status: (status || "inProgress") as Release["status"], userFraction };
+}
+
 export async function waitForBundleProcessing(
   client: PlayApiClient,
   packageName: string,
@@ -207,12 +252,12 @@ export async function uploadRelease(
     notesDirVersioned?: string;
   },
 ): Promise<UploadResult | DryRunUploadResult> {
+  const rollout = resolveReleaseRollout(options.userFraction, options.status);
+
   // Validate file before upload
   const validation = await validateUploadFile(filePath);
 
   if (options.dryRun) {
-    const plannedStatus = options.status || (options.userFraction ? "inProgress" : "completed");
-
     // Fetch current track state without modifying anything
     let currentReleases: DryRunUploadResult["currentReleases"] = [];
     const edit = await client.edits.insert(packageName);
@@ -239,10 +284,7 @@ export async function uploadRelease(
       },
       track: options.track,
       currentReleases,
-      plannedRelease: {
-        status: plannedStatus,
-        ...(options.userFraction !== undefined && { userFraction: options.userFraction }),
-      },
+      plannedRelease: rollout,
       executed: [
         "Validated file",
         "Opened edit session (read-only)",
@@ -332,9 +374,7 @@ export async function uploadRelease(
         ...(options.retainVersionCodes || []).filter((vc) => vc !== uploadedCode),
         uploadedCode,
       ],
-      status: (options.status ||
-        (options.userFraction ? "inProgress" : "completed")) as Release["status"],
-      ...(options.userFraction && { userFraction: options.userFraction }),
+      ...rollout,
       ...(releaseNotes && { releaseNotes }),
       ...(options.releaseName && { name: options.releaseName }),
       ...(options.inAppUpdatePriority !== undefined && {
@@ -431,14 +471,7 @@ export async function promoteRelease(
   },
 ): Promise<ReleaseStatusResult> {
   // Validate inputs before opening an edit
-  if (options?.userFraction && (options.userFraction <= 0 || options.userFraction > 1)) {
-    throw new GpcError(
-      "Rollout percentage must be between 0 and 1 (e.g., 0.1 for 10%)",
-      "RELEASE_INVALID_FRACTION",
-      2,
-      "Use a decimal value like 0.1 for 10%, 0.5 for 50%, or 1.0 for 100%.",
-    );
-  }
+  const rollout = resolveReleaseRollout(options?.userFraction, options?.status);
 
   return withRetryOnConflict(client, packageName, async (edit) => {
     // Get current release from source track
@@ -458,9 +491,7 @@ export async function promoteRelease(
 
     const release: Release = {
       versionCodes: currentRelease.versionCodes,
-      status: (options?.status ||
-        (options?.userFraction ? "inProgress" : "completed")) as Release["status"],
-      ...(options?.userFraction && { userFraction: options.userFraction }),
+      ...rollout,
       releaseNotes: options?.releaseNotes || currentRelease.releaseNotes || [],
       ...(currentRelease.inAppUpdatePriority !== undefined && {
         inAppUpdatePriority: currentRelease.inAppUpdatePriority,
@@ -505,14 +536,7 @@ export async function assignRelease(
     commitOptions?: EditCommitOptions;
   },
 ): Promise<ReleaseStatusResult> {
-  if (options.userFraction && (options.userFraction <= 0 || options.userFraction > 1)) {
-    throw new GpcError(
-      "Rollout percentage must be between 0 and 1 (e.g., 0.1 for 10%)",
-      "RELEASE_INVALID_FRACTION",
-      2,
-      "Use a decimal value like 0.1 for 10%, 0.5 for 50%, or 1.0 for 100%.",
-    );
-  }
+  const rollout = resolveReleaseRollout(options.userFraction, options.status);
 
   const bundle = await findBundle(client, packageName, versionCode);
   if (!bundle) {
@@ -527,9 +551,7 @@ export async function assignRelease(
   const code = String(versionCode);
   const release: Release = {
     versionCodes: [...(options.retainVersionCodes || []).filter((vc) => vc !== code), code],
-    status: (options.status ||
-      (options.userFraction ? "inProgress" : "completed")) as Release["status"],
-    ...(options.userFraction && { userFraction: options.userFraction }),
+    ...rollout,
     ...(options.releaseNotes && { releaseNotes: options.releaseNotes }),
     ...(options.releaseName && { name: options.releaseName }),
     ...(options.inAppUpdatePriority !== undefined && {
@@ -592,7 +614,7 @@ export async function updateRollout(
         `No active rollout found on track "${track}"`,
         "ROLLOUT_NOT_FOUND",
         1,
-        `There is no in-progress or halted rollout on the "${track}" track. Start a staged rollout first with: gpc releases upload --track ${track} --status inProgress --fraction 0.1`,
+        `There is no in-progress or halted rollout on the "${track}" track. Start a staged rollout first with: gpc releases upload <file> --track ${track} --rollout 10`,
       );
     }
 
@@ -606,18 +628,10 @@ export async function updateRollout(
             "--to <percentage> is required for rollout increase",
             "ROLLOUT_MISSING_FRACTION",
             2,
-            "Specify the target rollout percentage with --to, e.g.: gpc rollout increase --to 0.5",
+            "Specify the target rollout percentage with --to, e.g.: gpc releases rollout increase --to 50",
           );
-        if (userFraction <= 0 || userFraction > 1) {
-          throw new GpcError(
-            "Rollout percentage must be between 0 and 1 (e.g., 0.1 for 10%)",
-            "RELEASE_INVALID_FRACTION",
-            2,
-            "Use a decimal value like 0.1 for 10%, 0.5 for 50%, or 1.0 for 100%.",
-          );
-        }
-        newStatus = "inProgress";
-        newFraction = userFraction;
+        // A rollout to 100% is a completed release (Google rejects userFraction 1).
+        ({ status: newStatus, userFraction: newFraction } = resolveReleaseRollout(userFraction));
         break;
       case "halt":
         newStatus = "halted";

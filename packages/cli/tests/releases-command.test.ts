@@ -110,6 +110,7 @@ vi.mock("@gpc-cli/core", async (importOriginal) => {
       update: vi.fn(),
     }),
     scaffoldPlugin: vi.fn(),
+    resolveReleaseRollout: actual.resolveReleaseRollout,
     uploadRelease: vi
       .fn()
       .mockResolvedValue({ versionCode: 42, track: "internal", status: "completed" }),

@@ -42,6 +42,7 @@ import {
   uploadExternallyHosted,
   diffReleases,
   fetchReleaseNotes,
+  resolveReleaseRollout,
 } from "../src/commands/releases.js";
 import {
   getListings,
@@ -6822,4 +6823,129 @@ describe("enterprise commands", () => {
       expect.objectContaining({ title: "Published" }),
     );
   });
+});
+
+// GH #129: Google accepts userFraction only below 1. A 100% rollout is a full
+// release: status "completed" with no userFraction.
+describe("full rollout at 100% (GH #129)", () => {
+  function sentRelease(client: { tracks: { update: { mock: { calls: unknown[][] } } } }) {
+    return client.tracks.update.mock.calls[0]?.[3] as Record<string, unknown>;
+  }
+
+  it("uploadRelease sends a completed release without userFraction", async () => {
+    const client = mockClient();
+    const result = await uploadRelease(client, PKG, "/tmp/app.aab", {
+      track: "production",
+      userFraction: 1,
+    });
+    expect(result).toMatchObject({ status: "completed" });
+    expect(sentRelease(client)).toMatchObject({ status: "completed" });
+    expect(sentRelease(client)).not.toHaveProperty("userFraction");
+  });
+
+  it("uploadRelease dry run plans a completed release without userFraction", async () => {
+    const client = mockClient();
+    const result = (await uploadRelease(client, PKG, "/tmp/app.aab", {
+      track: "production",
+      userFraction: 1,
+      dryRun: true,
+    })) as { plannedRelease: Record<string, unknown> };
+    expect(result.plannedRelease).toEqual({ status: "completed" });
+  });
+
+  it("promoteRelease sends a completed release without userFraction", async () => {
+    const client = mockClient();
+    client.tracks.get.mockResolvedValue({
+      track: "beta",
+      releases: [{ versionCodes: ["50"], status: "completed" }],
+    });
+    const result = await promoteRelease(client, PKG, "beta", "production", { userFraction: 1 });
+    expect(result.status).toBe("completed");
+    expect(sentRelease(client)).toMatchObject({ status: "completed" });
+    expect(sentRelease(client)).not.toHaveProperty("userFraction");
+  });
+
+  it("assignRelease sends a completed release without userFraction", async () => {
+    const client = mockClient();
+    client.bundles.list = vi.fn().mockResolvedValue([{ versionCode: 42 }]);
+    const result = await assignRelease(client, PKG, 42, { track: "production", userFraction: 1 });
+    expect(result.status).toBe("completed");
+    expect(sentRelease(client)).toMatchObject({ status: "completed" });
+    expect(sentRelease(client)).not.toHaveProperty("userFraction");
+  });
+
+  it("rejects a 100% rollout with a non-completed status before uploading", async () => {
+    const client = mockClient();
+    await expect(
+      uploadRelease(client, PKG, "/tmp/app.aab", {
+        track: "production",
+        userFraction: 1,
+        status: "inProgress",
+      }),
+    ).rejects.toMatchObject({ code: "RELEASE_STATUS_CONFLICT", exitCode: 2 });
+    expect(client.edits.insert).not.toHaveBeenCalled();
+    expect(client.bundles.upload).not.toHaveBeenCalled();
+  });
+
+  it("promoteRelease and assignRelease reject a status conflict before any API call", async () => {
+    const client = mockClient();
+    await expect(
+      promoteRelease(client, PKG, "beta", "production", { userFraction: 1, status: "draft" }),
+    ).rejects.toMatchObject({ code: "RELEASE_STATUS_CONFLICT", exitCode: 2 });
+    await expect(
+      assignRelease(client, PKG, 42, {
+        track: "production",
+        userFraction: 0.1,
+        status: "completed",
+      }),
+    ).rejects.toMatchObject({ code: "RELEASE_STATUS_CONFLICT", exitCode: 2 });
+    expect(client.edits.insert).not.toHaveBeenCalled();
+  });
+
+  it("updateRollout increase to 1 completes the rollout", async () => {
+    const client = mockClient();
+    client.tracks.get.mockResolvedValue({
+      track: "production",
+      releases: [{ versionCodes: ["42"], status: "inProgress", userFraction: 0.5 }],
+    });
+    const result = await updateRollout(client, PKG, "production", "increase", 1);
+    expect(result.status).toBe("completed");
+    expect(sentRelease(client)).toMatchObject({ status: "completed" });
+    expect(sentRelease(client)).not.toHaveProperty("userFraction");
+  });
+});
+
+describe("resolveReleaseRollout", () => {
+  // Shapes checked live against Google on 2026-12-04: (completed, none) and
+  // (inProgress, 0.1) are accepted; (inProgress, 1) and (completed, 0.1) are 400s.
+  it.each([
+    [undefined, undefined, { status: "completed" }],
+    [undefined, "draft", { status: "draft" }],
+    [1, undefined, { status: "completed" }],
+    [1, "completed", { status: "completed" }],
+    [0.1, undefined, { status: "inProgress", userFraction: 0.1 }],
+    [0.1, "halted", { status: "halted", userFraction: 0.1 }],
+  ])("fraction %s with status %s -> %o", (fraction, status, expected) => {
+    expect(resolveReleaseRollout(fraction, status)).toEqual(expected);
+  });
+
+  it.each([
+    [1, "inProgress"],
+    [1, "draft"],
+    [0.1, "completed"],
+    [0.1, "draft"],
+  ])("fraction %s with status %s is RELEASE_STATUS_CONFLICT", (fraction, status) => {
+    expect(() => resolveReleaseRollout(fraction, status)).toThrow(
+      expect.objectContaining({ code: "RELEASE_STATUS_CONFLICT", exitCode: 2 }),
+    );
+  });
+
+  it.each([-0.1, 1.5, Number.POSITIVE_INFINITY])(
+    "fraction %s is RELEASE_INVALID_FRACTION",
+    (fraction) => {
+      expect(() => resolveReleaseRollout(fraction)).toThrow(
+        expect.objectContaining({ code: "RELEASE_INVALID_FRACTION", exitCode: 2 }),
+      );
+    },
+  );
 });

@@ -221,8 +221,8 @@ gpc releases promote --dry-run
 
 ### Rollout Management
 ```
-gpc releases rollout increase --track production --rollout 50
-gpc releases rollout increase --track production --rollout 100  # Complete
+gpc releases rollout increase --track production --to 50
+gpc releases rollout increase --track production --to 100  # Complete
 gpc releases rollout halt --track production
 gpc releases rollout resume --track production
 gpc releases rollout complete --track production

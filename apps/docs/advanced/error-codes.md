@@ -198,6 +198,15 @@ Exit code: `1`
 | `UPLOAD_DUPLICATE_VERSION` | Duplicate version code  | Version code already used             | Increment `versionCode` in build.gradle    |
 | `UPLOAD_MAPPING_INVALID`   | Invalid mapping file    | ProGuard/R8 mapping file is malformed | Check the mapping file format              |
 
+### RELEASE\_\* -- Release Rollout Errors
+
+Exit code: `2`. These are checked before anything is uploaded, including in dry runs.
+
+| Code                       | Message                  | Cause                                                                                                                                                     | Fix                                                                                                        |
+| -------------------------- | ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `RELEASE_INVALID_FRACTION` | Rollout out of range     | An SDK caller passed a `userFraction` outside 0 to 1 (the CLI checks `--rollout` is 1-100 first)                                                          | Use a fraction such as `0.1` for 10%; `1` is a full release                                                |
+| `RELEASE_STATUS_CONFLICT`  | Rollout and status clash | `--rollout 100` with a `--status` other than `completed`, or a rollout below 100 with a `--status` other than `inProgress`/`halted` (Google rejects both) | Drop `--status`: a rollout below 100 becomes `inProgress`, and 100 (or no `--rollout`) becomes `completed` |
+
 ### PLUGIN\_\* -- Plugin Errors
 
 Exit code: `10`

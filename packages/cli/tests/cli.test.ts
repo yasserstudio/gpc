@@ -100,6 +100,7 @@ vi.mock("@gpc-cli/core", async (importOriginal) => {
     }),
     detectOutputFormat: vi.fn().mockReturnValue("table"),
     formatOutput: vi.fn().mockImplementation((data: unknown) => JSON.stringify(data)),
+    resolveReleaseRollout: actual.resolveReleaseRollout,
     uploadRelease: vi.fn().mockResolvedValue({}),
     getReleasesStatus: vi.fn().mockResolvedValue([]),
     promoteRelease: vi.fn().mockResolvedValue({}),

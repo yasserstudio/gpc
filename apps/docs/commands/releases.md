@@ -38,31 +38,31 @@ gpc releases upload <file> [options]
 
 ### Options
 
-| Flag                            | Short | Type     | Default     | Description                                                                                                                                                                 |
-| ------------------------------- | ----- | -------- | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `--track`                       |       | `string` | `internal`  | Target track (`internal`, `alpha`, `beta`, `production`, or custom)                                                                                                         |
-| `--rollout`                     |       | `number` |             | Staged rollout percentage (1-100)                                                                                                                                           |
-| `--notes`                       |       | `string` |             | Release notes text (en-US)                                                                                                                                                  |
-| `--name`                        |       | `string` |             | Release name                                                                                                                                                                |
-| `--mapping`                     |       | `string` |             | Path to ProGuard/R8 mapping file for deobfuscation                                                                                                                          |
-| `--notes-dir`                   |       | `string` |             | Directory with per-language release notes. Flat: `<dir>/<lang>.txt`. Versioned (auto-detected): `<dir>/<lang>/{versionCode}.txt` with `default.txt` fallback per language.  |
-| `--notes-from-git`              |       | flag     |             | Generate Play Store release notes from git commit history (per-locale, 500-char). For GitHub Release notes, see [`gpc changelog generate`](./changelog#changelog-generate). |
-| `--copy-notes-from`             |       | `string` |             | Copy release notes from another track's latest release                                                                                                                      |
-| `--since`                       |       | `string` |             | Git ref to start from (tag, SHA) — used with `--notes-from-git` or `--changelog-ai`                                                                                         |
-| `--changelog-ai`                |       | flag     |             | Generate AI-translated Play Store release notes from git history, using your own LLM key. See [`gpc changelog generate`](./changelog#changelog-generate).                   |
-| `--locales`                     |       | `string` |             | Locales for `--changelog-ai`: comma-separated BCP 47 codes or `auto` (translate every listing locale).                                                                      |
-| `--provider`                    |       | `string` |             | AI provider for `--changelog-ai` (`anthropic`, `openai`, `google`).                                                                                                         |
-| `--model`                       |       | `string` |             | Override the AI model used for `--changelog-ai`.                                                                                                                            |
-| `--timeout`                     |       | `number` |             | Upload timeout in milliseconds (auto-scales with file size)                                                                                                                 |
-| `--retry-log`                   |       | `string` |             | Write retry log entries to file (JSONL)                                                                                                                                     |
-| `--status`                      |       | `string` | `completed` | Release status: `completed`, `inProgress`, `draft`, `halted`                                                                                                                |
-| `--mapping-type`                |       | `string` | `proguard`  | Deobfuscation file type: `proguard` or `nativeCode`                                                                                                                         |
-| `--device-tier-config`          |       | `string` |             | Device tier config ID (or `LATEST`) for targeted delivery                                                                                                                   |
-| `--changes-not-sent-for-review` |       | flag     |             | Commit without sending for review (required for [rejected apps](#rejected-apps))                                                                                            |
-| `--error-if-in-review`          |       | flag     |             | Fail if changes are already in review instead of cancelling them                                                                                                            |
-| `--validate-only`               |       | flag     |             | Upload and validate without committing (edit is discarded after validation)                                                                                                 |
-| `--in-app-update-priority`      |       | `number` |             | In-app update priority (0-5, where 0 is default and 5 is highest). Cannot be changed after release is rolled out.                                                           |
-| `--retain-version-codes`        |       | `string` |             | Comma-separated version codes to retain alongside the new upload in the same track release (e.g., `40,41`).                                                                 |
+| Flag                            | Short | Type     | Default    | Description                                                                                                                                                                 |
+| ------------------------------- | ----- | -------- | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--track`                       |       | `string` | `internal` | Target track (`internal`, `alpha`, `beta`, `production`, or custom)                                                                                                         |
+| `--rollout`                     |       | `number` |            | Staged rollout percentage (1-100)                                                                                                                                           |
+| `--notes`                       |       | `string` |            | Release notes text (en-US)                                                                                                                                                  |
+| `--name`                        |       | `string` |            | Release name                                                                                                                                                                |
+| `--mapping`                     |       | `string` |            | Path to ProGuard/R8 mapping file for deobfuscation                                                                                                                          |
+| `--notes-dir`                   |       | `string` |            | Directory with per-language release notes. Flat: `<dir>/<lang>.txt`. Versioned (auto-detected): `<dir>/<lang>/{versionCode}.txt` with `default.txt` fallback per language.  |
+| `--notes-from-git`              |       | flag     |            | Generate Play Store release notes from git commit history (per-locale, 500-char). For GitHub Release notes, see [`gpc changelog generate`](./changelog#changelog-generate). |
+| `--copy-notes-from`             |       | `string` |            | Copy release notes from another track's latest release                                                                                                                      |
+| `--since`                       |       | `string` |            | Git ref to start from (tag, SHA) — used with `--notes-from-git` or `--changelog-ai`                                                                                         |
+| `--changelog-ai`                |       | flag     |            | Generate AI-translated Play Store release notes from git history, using your own LLM key. See [`gpc changelog generate`](./changelog#changelog-generate).                   |
+| `--locales`                     |       | `string` |            | Locales for `--changelog-ai`: comma-separated BCP 47 codes or `auto` (translate every listing locale).                                                                      |
+| `--provider`                    |       | `string` |            | AI provider for `--changelog-ai` (`anthropic`, `openai`, `google`).                                                                                                         |
+| `--model`                       |       | `string` |            | Override the AI model used for `--changelog-ai`.                                                                                                                            |
+| `--timeout`                     |       | `number` |            | Upload timeout in milliseconds (auto-scales with file size)                                                                                                                 |
+| `--retry-log`                   |       | `string` |            | Write retry log entries to file (JSONL)                                                                                                                                     |
+| `--status`                      |       | `string` |            | Release status: `completed`, `inProgress`, `draft`, `halted`. Default: `completed`, or `inProgress` with a rollout below 100                                                |
+| `--mapping-type`                |       | `string` | `proguard` | Deobfuscation file type: `proguard` or `nativeCode`                                                                                                                         |
+| `--device-tier-config`          |       | `string` |            | Device tier config ID (or `LATEST`) for targeted delivery                                                                                                                   |
+| `--changes-not-sent-for-review` |       | flag     |            | Commit without sending for review (required for [rejected apps](#rejected-apps))                                                                                            |
+| `--error-if-in-review`          |       | flag     |            | Fail if changes are already in review instead of cancelling them                                                                                                            |
+| `--validate-only`               |       | flag     |            | Upload and validate without committing (edit is discarded after validation)                                                                                                 |
+| `--in-app-update-priority`      |       | `number` |            | In-app update priority (0-5, where 0 is default and 5 is highest). Cannot be changed after release is rolled out.                                                           |
+| `--retain-version-codes`        |       | `string` |            | Comma-separated version codes to retain alongside the new upload in the same track release (e.g., `40,41`).                                                                 |
 
 ### Upload Progress
 
@@ -100,7 +100,7 @@ Flat directories (containing `.txt` files directly) continue to work as before: 
 
 ::: tip Validation
 The file is validated before any API calls: existence, extension (.aab/.apk), ZIP magic bytes, and size limits. Invalid files exit code 2 immediately.
-`--rollout` must be between 1–100. Values outside that range exit code 2.
+`--rollout` must be between 1–100. Values outside that range exit code 2. `--rollout 100` releases to all users. Without `--status`, a rollout below 100 is sent as `inProgress` and 100 as `completed`; a `--status` Google would reject alongside it (for example `--rollout 10 --status completed`) fails with `RELEASE_STATUS_CONFLICT` before anything is uploaded.
 :::
 
 ### Internal Track Uploads
@@ -262,7 +262,7 @@ gpc releases promote --from <track> --to <track> [options]
 
 ::: tip Validation
 `--from` and `--to` must be different tracks. Passing the same value for both exits code 2.
-`--rollout` must be between 1–100. Values outside that range exit code 2.
+`--rollout` must be between 1–100. Values outside that range exit code 2. `--rollout 100` releases to all users. Without `--status`, a rollout below 100 is sent as `inProgress` and 100 as `completed`; a `--status` Google would reject alongside it (for example `--rollout 10 --status completed`) fails with `RELEASE_STATUS_CONFLICT` before anything is uploaded.
 :::
 
 ### Example
@@ -315,7 +315,7 @@ gpc releases rollout increase --track <track> --to <percent>
 | `--error-if-in-review`          |       | flag     |                | Fail if changes are already in review |
 
 ::: tip Validation
-`--to` must be between 1–100. Values outside that range exit code 2.
+`--to` must be between 1–100. Values outside that range exit code 2. `--to 100` completes the rollout, the same as `releases rollout complete`.
 :::
 
 ::: warning Rollout percentages cannot decrease
