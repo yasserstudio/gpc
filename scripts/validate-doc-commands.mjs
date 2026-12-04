@@ -47,7 +47,8 @@ function walk(dir) {
     const p = join(dir, e);
     const st = statSync(p);
     if (st.isDirectory()) walk(p);
-    else if (e.endsWith(".md")) FILES.push(p);
+    // llms*.txt are the agent-facing copies of the docs; they drift the same way.
+    else if (e.endsWith(".md") || /^llms.*\.txt$/.test(e)) FILES.push(p);
   }
 }
 walk(join(ROOT, "apps/docs"));
@@ -66,6 +67,8 @@ const CMD_START = /^(gpc|npx\s+@gpc-cli\/cli)\s/;
 
 function extractFromFile(file) {
   const lines = readFileSync(file, "utf8").split("\n");
+  // llms*.txt put every command in an untagged fence; only `gpc ...` lines are checked.
+  const untaggedIsShell = /llms[^/]*\.txt$/.test(file);
   const out = []; // {line, lineNo, inline}
   let fence = null; // {lang, char}
   let pending = null; // {text, lineNo}
@@ -86,7 +89,7 @@ function extractFromFile(file) {
       continue;
     }
     if (fence) {
-      if (!FENCE_LANGS.test(fence.lang)) continue;
+      if (!FENCE_LANGS.test(fence.lang) && !(untaggedIsShell && fence.lang === "")) continue;
       // strip shell prompt, yaml `run:` / `- run:` prefixes, yaml list dashes
       let s = t
         .replace(/^\$\s+/, "")

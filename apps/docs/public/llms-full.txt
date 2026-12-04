@@ -35,7 +35,7 @@ GPC is a TypeScript CLI for the Google Play Developer API v3. It replaces the Pl
 - Notable v0.9.90: Release readiness, review insight, and Play Games sync. `gpc doctor --score` grades release-readiness A–F with a shareable shields.io README badge (`--badge`). `gpc reviews list --sort newest|oldest|rating` and `gpc status --full` (local topic/sentiment/keyword breakdown, no external NLP). `gpc games … set-icon` icon upload and `push`/`pull` directory bulk sync for achievement/leaderboard configs. Developer-verification advisory (Sept 30 2026 enforcement) in preflight and `gpc verify checklist`. Last release before the stability soak.
 - Notable v0.9.89: Preflight scanner reliability fix. `gpc preflight` (and `preflight manifest` / `preflight permissions`) no longer crashes and then hangs when scanning an AAB or APK on the standalone binary installed via Homebrew; the offline scanner now reads archives the same way on the standalone binary and the npm (Node) install, and can never hang on a corrupt or truncated file.
 - Notable v0.9.87: Consistent list output. `grants`, `testers`, and `tracks` list commands now return the same `--json` envelope as the other list commands (breaking for those three; table output unchanged). Docs: third-party US app-store opt-out (July 22 2026), Play Billing Library v8 deadline, Android 17/API 37 preflight note.
-- Notable v0.9.86: Complete Google Play Games API. Full CRUD for achievement and leaderboard configurations via the Games Configuration API (10 new endpoints, 217 to 227 total). Diff command for sync workflows. Breaking: `gpc games events` removed, runtime commands moved to `gpc games runtime`.
+- Notable v0.9.86: Complete Google Play Games API. Full CRUD for achievement and leaderboard configurations via the Games Configuration API (10 new endpoints, 217 to 227 total). Diff command for sync workflows. Breaking: the games events command was removed, runtime commands moved to `gpc games runtime`.
 - Notable v0.9.85: Completes the install fix from v0.9.84 -- `@gpc-cli/api` had leaked `workspace:*` in its peerDependencies (it was unchanged, so v0.9.84 skipped republishing it). api/core/cli are republished with the specifier resolved, so `npm install -g @gpc-cli/cli` works.
 - Notable v0.9.84: Install fix (completed in v0.9.85) -- workspace: specifiers leaked into published manifests from v0.9.77-v0.9.83; publishing now resolves them to concrete versions. `--regions-version` is now sent to Google Play on subscriptions/one-time-products create, update, and offer commands (was accepted but ignored).
 - Notable v0.9.82: Dependency health release. AI SDK 5.x to 6.0 migration, google-auth-library bump (clears last production audit finding), turbo security fix, 30 lint warnings resolved (type-safe casts replacing `any`).
@@ -67,17 +67,13 @@ GPC_SERVICE_ACCOUNT=/path/to/key.json gpc status
 GPC_SERVICE_ACCOUNT='{"type":"service_account",...}' gpc status
 ```
 
-### 2. OAuth 2.0 (interactive)
+### 2. Application Default Credentials (your own Google account)
 ```
-gpc auth login --oauth
-```
-
-### 3. Application Default Credentials
-```
+gcloud auth application-default login   # GPC has no built-in browser login
 gpc auth login --adc
 ```
 
-### 4. Named Profiles
+### 3. Named Profiles
 ```
 gpc auth login --service-account key.json --profile production
 gpc auth login --service-account staging-key.json --profile staging
@@ -230,8 +226,9 @@ gpc releases rollout complete --track production
 
 ### Release Notes
 ```
-gpc releases notes set --track beta --text "Bug fixes"
-gpc releases notes set --track beta --lang de --text "Fehlerbehebungen"
+gpc releases notes set --track beta --notes "Bug fixes"
+gpc releases notes set --track beta --lang de --notes "Fehlerbehebungen"
+gpc releases notes set --track beta --file notes.txt
 gpc releases notes get --track production
 ```
 
@@ -245,9 +242,8 @@ gpc releases diff --from internal --to production
 ## Tracks
 ```
 gpc tracks list
-gpc tracks get --track production
-gpc tracks create --track custom-track
-gpc tracks delete --track custom-track
+gpc tracks create custom-track
+gpc tracks update custom-track --file track.json
 ```
 
 ---
@@ -273,7 +269,6 @@ Scanners: manifest, permissions, native-libs, metadata, secrets, billing, privac
 ```
 gpc listings pull --dir metadata/
 gpc listings push --dir metadata/
-gpc listings pull --dir metadata/ --locale en-US
 gpc listings push --dir metadata/ --dry-run
 ```
 
@@ -292,9 +287,9 @@ metadata/
 
 ### Images
 ```
-gpc listings images list --locale en-US --type phoneScreenshots
-gpc listings images upload --locale en-US --type phoneScreenshots --file screen1.png
-gpc listings images delete --locale en-US --type phoneScreenshots --image-id <id>
+gpc listings images list --lang en-US --type phoneScreenshots
+gpc listings images upload screen1.png --lang en-US --type phoneScreenshots
+gpc listings images delete --lang en-US --type phoneScreenshots --id <id>
 ```
 Image types: phoneScreenshots, sevenInchScreenshots, tenInchScreenshots, tvScreenshots, wearScreenshots, icon, featureGraphic, tvBanner
 
@@ -318,8 +313,8 @@ gpc vitals anr --threshold 0.005
 
 ### All Vitals
 ```
-gpc vitals list
-gpc vitals compare --days 30          # Compare periods
+gpc vitals overview                   # All metrics at a glance
+gpc vitals compare crashes --days 30  # This period vs previous
 gpc vitals wakeup                     # Excessive wakeups
 gpc vitals lmk                        # Low-memory kills
 ```
@@ -360,15 +355,13 @@ Note: Reviews API only returns production reviews from the last 7 days.
 ```
 gpc subscriptions list
 gpc subscriptions get <product-id>
-gpc subscriptions create <product-id> [options]
-gpc subscriptions update <product-id> [options]
+gpc subscriptions create --file subscription.json [--activate]
+gpc subscriptions update <product-id> --file subscription.json
 gpc subscriptions delete <product-id>
-gpc subscriptions activate <product-id>
-gpc subscriptions deactivate <product-id>
-gpc subscriptions base-plans list <product-id>
-gpc subscriptions base-plans create <product-id> <base-plan-id>
-gpc subscriptions offers list <product-id>
-gpc subscriptions offers create <product-id> <offer-id>
+gpc subscriptions base-plans activate <product-id> <base-plan-id>
+gpc subscriptions base-plans deactivate <product-id> <base-plan-id>
+gpc subscriptions offers list <product-id> <base-plan-id>
+gpc subscriptions offers create <product-id> <base-plan-id> --file offer.json
 ```
 
 ---
@@ -377,11 +370,9 @@ gpc subscriptions offers create <product-id> <offer-id>
 ```
 gpc one-time-products list
 gpc one-time-products get <product-id>
-gpc one-time-products create <product-id> [options]
-gpc one-time-products update <product-id> [options]
+gpc one-time-products create --file product.json
+gpc one-time-products update <product-id> --file product.json
 gpc one-time-products delete <product-id>
-gpc one-time-products activate <product-id>
-gpc one-time-products deactivate <product-id>
 ```
 
 ---
@@ -392,7 +383,7 @@ gpc purchases get <product-id> <token>
 gpc purchases acknowledge <product-id> <token>
 gpc purchases subscription get <token>
 gpc purchases subscription cancel-v2 <token> --type DEVELOPER_CANCELED
-gpc purchases subscription defer-v2 <token> --until 2026-12-01
+gpc purchases subscription defer-v2 <token> --duration 2592000s   # 30 days
 gpc purchases product get-v2 <token>
 gpc purchases voided                           # Default: in-app only
 gpc purchases voided --type 1                  # Include subscription voids
@@ -406,8 +397,6 @@ gpc purchases orders batch-get --ids GPA.1,GPA.2
 ## Pricing
 ```
 gpc pricing convert --from USD --amount 9.99
-gpc pricing convert --from USD --amount 9.99 --regions all
-gpc pricing templates list
 ```
 
 ---
@@ -426,13 +415,13 @@ gpc reports list
 ```
 gpc users list --developer-id <id>
 gpc users invite user@company.com --developer-id <id> --role ADMIN
-gpc users invite user@company.com --developer-id <id> --role RELEASE_MANAGER
+gpc users invite user@company.com --developer-id <id> --role CAN_VIEW_FINANCIAL_DATA CAN_REPLY_TO_REVIEWS
 gpc users remove user@company.com --developer-id <id>
-gpc users grants list --developer-id <id>
-gpc users grants add --developer-id <id> --email user@example.com --app com.example.app
+gpc grants list user@example.com --developer-id <id>
+gpc grants create user@example.com --developer-id <id> --package com.example.app --permissions CAN_MANAGE_RELEASES
 ```
 
-Roles: ADMIN, RELEASE_MANAGER, GLOBAL_VIEWER, DEVELOPER, GAME_WIZARD
+Developer-level permissions for --role: ADMIN, CAN_VIEW_FINANCIAL_DATA, CAN_MANAGE_PERMISSIONS, CAN_REPLY_TO_REVIEWS, CAN_MANAGE_PUBLIC_LISTING, CAN_MANAGE_TRACK_USERS, CAN_MANAGE_TRACK_CONFIGURATION, CAN_VIEW_NON_FINANCIAL_DATA
 
 ---
 
@@ -453,7 +442,6 @@ CSV format: one email per line.
 ```
 gpc bundle analyze app.aab
 gpc bundle compare app-v1.aab app-v2.aab
-gpc bundle compare app-v1.aab app-v2.aab --size-gate 10MB
 ```
 
 ---
@@ -461,7 +449,6 @@ gpc bundle compare app-v1.aab app-v2.aab --size-gate 10MB
 ## Internal App Sharing
 ```
 gpc internal-sharing upload app.aab
-gpc internal-sharing list
 ```
 
 ---
@@ -469,8 +456,8 @@ gpc internal-sharing list
 ## Device Tiers
 ```
 gpc device-tiers list
-gpc device-tiers get --tier <n>
-gpc device-tiers set --aab-path app.aab --tier <n>
+gpc device-tiers get <config-id>
+gpc device-tiers create --file tiers.json
 ```
 
 ---
@@ -546,22 +533,23 @@ gpc auth profiles
 ## Apps
 ```
 gpc apps list
-gpc apps get --app com.example.app
+gpc apps info com.example.app
 ```
 
 ---
 
 ## Config
 ```
-gpc config get
+gpc config show
+gpc config path
 gpc config set <key> <value>
 gpc config set app com.example.myapp
 gpc config set profile production
 gpc config init
-gpc config profiles list
-gpc config profiles add <name>
-gpc config profiles remove <name>
-gpc config profiles use <name>
+gpc auth profiles                                   # List profiles
+gpc auth login --service-account key.json --profile <name>   # Add one
+gpc auth switch <name>                              # Use one
+gpc auth logout --profile <name>                    # Remove its credentials
 ```
 
 ---
@@ -570,8 +558,8 @@ gpc config profiles use <name>
 ```
 gpc plugins list
 gpc plugins install <plugin>
-gpc plugins remove <plugin>
-gpc plugins info <plugin>
+gpc plugins uninstall <plugin>
+gpc plugins approve <plugin>        # Allow a third-party plugin to load
 ```
 
 ---
@@ -579,8 +567,8 @@ gpc plugins info <plugin>
 ## Utility Commands
 ```
 gpc doctor              # Diagnose setup
-gpc docs                # Open documentation
-gpc docs --search <q>   # Search docs
+gpc docs web            # Open documentation
+gpc docs search <q>     # Search docs
 gpc completion          # Shell completion (bash/zsh/fish)
 gpc version             # Show version
 gpc version --json      # Machine-readable version

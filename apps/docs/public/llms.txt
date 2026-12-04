@@ -63,9 +63,9 @@ gpc listings pull --dir metadata/                      # Download store listings
 gpc listings push --dir metadata/                      # Upload store listings
 gpc reviews list --stars 1-3 --since 7d                # Recent low-rated reviews
 gpc reviews list --sort newest                         # Sort reviews (newest/oldest/rating)
-gpc reviews reply --review-id <id> --text "Thanks"     # Reply to a review
+gpc reviews reply <review-id> --text "Thanks"          # Reply to a review
 gpc subscriptions list                                 # List subscriptions
-gpc purchases get <token>                              # Verify a purchase token
+gpc purchases get <product-id> <token>                 # Verify a purchase token
 gpc pricing convert --from USD --amount 9.99           # Regional price conversion
 gpc reports download financial --month 2026-02         # Download financial report
 gpc users invite user@example.com --developer-id <id> --role ADMIN  # Invite user
