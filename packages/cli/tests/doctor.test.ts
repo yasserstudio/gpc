@@ -484,8 +484,21 @@ describe("checkVerificationDeadline", () => {
     try {
       const result = checkVerificationDeadline();
       expect(result.status).toBe("warn");
-      expect(result.message).toContain("enforced since September 30, 2026");
+      expect(result.message).toContain("Enforced since September 30, 2026");
       expect(result.message).toContain("BR/ID/SG/TH");
+      expect(result.message).toContain("by March 1, 2027");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("stops quoting the March 1, 2027 registration date once it has passed", () => {
+    vi.useFakeTimers({ now: new Date("2027-03-15T00:00:00Z") });
+    try {
+      const result = checkVerificationDeadline();
+      expect(result.status).toBe("warn");
+      expect(result.message).not.toContain("by March 1, 2027");
+      expect(result.message).toContain("Global rollout under way");
     } finally {
       vi.useRealTimers();
     }
@@ -504,7 +517,8 @@ const mockGetQuotaUsage = vi.fn();
 const mockDiscoverPlugins = vi.fn();
 const mockPluginManagerLoad = vi.fn();
 
-vi.mock("@gpc-cli/core", () => ({
+vi.mock("@gpc-cli/core", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@gpc-cli/core")>()),
   getQuotaUsage: (...args: unknown[]) => mockGetQuotaUsage(...args),
   discoverPlugins: (...args: unknown[]) => mockDiscoverPlugins(...args),
   PluginManager: class MockPluginManager {

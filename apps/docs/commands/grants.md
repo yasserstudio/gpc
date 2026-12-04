@@ -26,7 +26,7 @@ Grant app-level permissions to a user.
 ```sh
 gpc grants create user@example.com \
   --package com.example.app \
-  --permissions CAN_MANAGE_RELEASES,VIEW_APP_INFORMATION
+  --permissions CAN_MANAGE_TRACK_APKS,CAN_VIEW_NON_FINANCIAL_DATA
 ```
 
 **Options:**
@@ -36,16 +36,22 @@ gpc grants create user@example.com \
 | `--package <name>`     | App package name (required)                 |
 | `--permissions <list>` | Comma-separated permission names (required) |
 
-**Available permissions:**
+**Available permissions** (Google's `AppLevelPermission` values, sent as given):
 
-- `CAN_ACCESS_ALL_ORDERS_AND_SUBSCRIPTIONS`
-- `CAN_MANAGE_RELEASES`
-- `CAN_MANAGE_STORE_LISTING`
-- `CAN_MANAGE_USERS`
+- `CAN_ACCESS_APP`
+- `CAN_VIEW_FINANCIAL_DATA`
+- `CAN_MANAGE_PERMISSIONS`
 - `CAN_REPLY_TO_REVIEWS`
+- `CAN_MANAGE_PUBLIC_APKS`
+- `CAN_MANAGE_TRACK_APKS`
+- `CAN_MANAGE_TRACK_USERS`
+- `CAN_MANAGE_PUBLIC_LISTING`
+- `CAN_MANAGE_DRAFT_APPS`
+- `CAN_MANAGE_ORDERS`
+- `CAN_MANAGE_APP_CONTENT`
+- `CAN_VIEW_NON_FINANCIAL_DATA`
 - `CAN_VIEW_APP_QUALITY`
-- `VIEW_APP_INFORMATION`
-- `VIEW_FINANCIAL_DATA`
+- `CAN_MANAGE_DEEPLINKS`
 
 ### `grants update <email>`
 
@@ -54,7 +60,7 @@ Update app-level permissions for a user.
 ```sh
 gpc grants update user@example.com \
   --package com.example.app \
-  --permissions CAN_MANAGE_RELEASES,CAN_REPLY_TO_REVIEWS
+  --permissions CAN_MANAGE_TRACK_APKS,CAN_REPLY_TO_REVIEWS
 ```
 
 ### `grants delete <email>`

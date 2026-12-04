@@ -70,7 +70,7 @@ export function registerGrantsCommands(program: Command): void {
     .requiredOption("--package <packageName>", "App package name")
     .requiredOption(
       "--permissions <list>",
-      "Comma-separated permissions (e.g. CAN_MANAGE_RELEASES,VIEW_APP_INFORMATION)",
+      "Comma-separated permissions (e.g. CAN_MANAGE_TRACK_APKS,CAN_REPLY_TO_REVIEWS)",
     )
     .action(async (email: string, options) => {
       const config = await loadConfig();

@@ -566,6 +566,13 @@ export type { BundlesWaitOptions } from "./commands/bundles.js";
 export { checkSigningConsistency } from "./signing-consistency.js";
 export type { SigningConsistencyResult } from "./signing-consistency.js";
 export { buildChecklist, renderChecklistMarkdown } from "./verify-checklist.js";
+export {
+  DEVELOPER_VERIFICATION,
+  daysUntil,
+  verificationPhase,
+  describeVerificationDeadline,
+} from "./developer-verification.js";
+export type { VerificationPhase } from "./developer-verification.js";
 export type { ChecklistItem, ChecklistResult, ChecklistInput } from "./verify-checklist.js";
 export {
   scoreReadiness,

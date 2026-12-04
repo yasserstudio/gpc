@@ -3,16 +3,18 @@ import type { Command } from "commander";
 import { resolveAuth } from "@gpc-cli/auth";
 import { fetchWithApiLifecycle } from "@gpc-cli/api";
 import { loadConfig } from "@gpc-cli/config";
-import { buildChecklist, renderChecklistMarkdown } from "@gpc-cli/core";
+import {
+  buildChecklist,
+  renderChecklistMarkdown,
+  DEVELOPER_VERIFICATION,
+  daysUntil,
+  describeVerificationDeadline,
+  verificationPhase,
+} from "@gpc-cli/core";
 
 import { green, yellow, red, dim, bold } from "../colors.js";
 import { isInteractive, promptConfirm } from "../prompt.js";
 
-const ENFORCEMENT_DATE = new Date("2026-09-30");
-const ENFORCEMENT_REGIONS = ["Brazil", "Indonesia", "Singapore", "Thailand"];
-const ENFORCEMENT_REGION_CODES = ["BR", "ID", "SG", "TH"];
-// Google's distributor guidance: global rollout from January 2027, apps registered by March 1, 2027.
-const GLOBAL_REGISTER_BY = new Date("2027-03-01");
 const API_HOST = "androidpublisher.googleapis.com";
 
 const RESOURCES = {
@@ -26,24 +28,7 @@ const RESOURCES = {
 };
 
 function daysUntilEnforcement(): number {
-  return Math.ceil((ENFORCEMENT_DATE.getTime() - Date.now()) / (1000 * 60 * 60 * 24));
-}
-
-function isBeforeEnforcement(): boolean {
-  return Date.now() < ENFORCEMENT_DATE.getTime();
-}
-
-function formatDeadline(): string {
-  const days = daysUntilEnforcement();
-  if (days > 0) {
-    return `Enforcement begins September 30, 2026 (${days} days, ${ENFORCEMENT_REGION_CODES.join("/")})`;
-  }
-  const toGlobal = Math.ceil((GLOBAL_REGISTER_BY.getTime() - Date.now()) / (1000 * 60 * 60 * 24));
-  const enforced = `Enforced since September 30, 2026 (${ENFORCEMENT_REGION_CODES.join("/")}).`;
-  if (toGlobal > 0) {
-    return `${enforced} Global rollout from January 2027: register every app by March 1, 2027 (${toGlobal} days).`;
-  }
-  return `${enforced} Global rollout under way since January 2027. Verify your account and apps are registered.`;
+  return daysUntil(DEVELOPER_VERIFICATION.enforcementDate);
 }
 
 async function openUrl(url: string): Promise<void> {
@@ -222,10 +207,10 @@ export function registerVerifyCommand(program: Command): void {
           JSON.stringify(
             {
               enforcement: {
-                date: "2026-09-30",
+                date: DEVELOPER_VERIFICATION.enforcementDateIso,
                 daysRemaining: days,
-                regions: ENFORCEMENT_REGIONS,
-                active: !isBeforeEnforcement(),
+                regions: [...DEVELOPER_VERIFICATION.regions],
+                active: verificationPhase() !== "before-enforcement",
               },
               account: accountEmail,
               app: appInfo
@@ -250,7 +235,9 @@ export function registerVerifyCommand(program: Command): void {
       console.log("");
       console.log(bold("Android Developer Verification"));
       console.log("");
-      console.log(`  Status:   ${days <= 90 ? yellow(formatDeadline()) : dim(formatDeadline())}`);
+      console.log(
+        `  Status:   ${days <= 90 ? yellow(describeVerificationDeadline()) : dim(describeVerificationDeadline())}`,
+      );
       console.log(`  Account:  ${accountEmail}`);
       if (appInfo) {
         console.log(`  App:      ${packageName}`);
@@ -343,8 +330,7 @@ export function registerVerifyCommand(program: Command): void {
           },
           {
             id: "enforcement-markets",
-            question:
-              "Have you reviewed the enforcement timeline (Brazil, Indonesia, Singapore, Thailand since September 30, 2026; global from January 2027, apps registered by March 1, 2027)?",
+            question: `Have you reviewed the enforcement timeline (${DEVELOPER_VERIFICATION.regions.join(", ")} since ${DEVELOPER_VERIFICATION.enforcementLabel}; global from ${DEVELOPER_VERIFICATION.globalRolloutLabel}, apps registered by ${DEVELOPER_VERIFICATION.registerByLabel})?`,
           },
           {
             id: "auto-registration-reviewed",

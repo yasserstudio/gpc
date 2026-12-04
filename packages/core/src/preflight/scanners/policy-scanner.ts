@@ -2,6 +2,7 @@
 
 import type { PreflightScanner, PreflightContext, PreflightFinding } from "../types.js";
 import { billingLibraryFindings } from "../billing-library.js";
+import { DEVELOPER_VERIFICATION } from "../../developer-verification.js";
 
 /** Heuristic policy checks based on manifest permissions and features. */
 export const policyScanner: PreflightScanner = {
@@ -111,9 +112,8 @@ export const policyScanner: PreflightScanner = {
       scanner: "policy",
       ruleId: "policy-developer-verification",
       severity: "info",
-      title: "Developer verification: global rollout from January 2027",
-      message:
-        "Google has enforced developer verification since September 30, 2026 in Brazil, Indonesia, Singapore, and Thailand. The global rollout starts in January 2027 with seven app stores, Google Play among them, and expands over several months; Google asks every developer to verify their identity and register their apps by March 1, 2027. Separately, as of July 15, 2026, all apps on Google Play must be registered in Play Console to meet these requirements, and unregistered apps risk removal from Google Play. Apps using Play App Signing are auto-registered.",
+      title: `Developer verification: global rollout from ${DEVELOPER_VERIFICATION.globalRolloutLabel}`,
+      message: `${DEVELOPER_VERIFICATION.timeline} Separately, as of July 15, 2026, all apps on Google Play must be registered in Play Console to meet these requirements, and unregistered apps risk removal from Google Play. Apps using Play App Signing are auto-registered.`,
       suggestion:
         "Run `gpc verify checklist` to review readiness, including registration of every app on your account. This is a distribution-market and account-registration reminder, not an AAB/APK defect.",
       policyUrl: "https://developer.android.com/developer-verification",

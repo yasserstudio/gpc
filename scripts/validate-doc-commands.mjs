@@ -173,6 +173,38 @@ function isPlaceholder(t) {
   );
 }
 
+// ---------- permission values ----------
+// --role / --grant / --permissions are sent to Google as given, so a documented
+// value must be one of the enums typed in @gpc-cli/api (Google's own names).
+function unionMembers(src, name) {
+  const m = src.match(new RegExp(`export type ${name} =([^;]+);`));
+  if (!m) throw new Error(`validate-doc-commands: type ${name} not found in api types`);
+  return new Set(
+    [...m[1].matchAll(/"([A-Z_]+)"/g)].map((x) => x[1]).filter((v) => !v.endsWith("_UNSPECIFIED")),
+  );
+}
+const apiTypes = readFileSync(join(ROOT, "packages/api/src/types.ts"), "utf8");
+const DEVELOPER_PERMISSIONS = unionMembers(apiTypes, "DeveloperLevelPermission");
+const APP_PERMISSIONS = unionMembers(apiTypes, "AppLevelPermission");
+
+function permissionFindings(toks) {
+  const bad = [];
+  for (let k = 0; k < toks.length; k++) {
+    const t = toks[k];
+    if (t === "--role") {
+      for (let j = k + 1; j < toks.length && !toks[j].startsWith("-"); j++) {
+        if (!isPlaceholder(toks[j]) && !DEVELOPER_PERMISSIONS.has(toks[j])) bad.push(toks[j]);
+      }
+    } else if (t === "--grant" || t === "--permissions") {
+      const v = toks[k + 1] ?? "";
+      if (isPlaceholder(v)) continue;
+      const list = t === "--grant" ? v.slice(v.indexOf(":") + 1) : v;
+      for (const p of list.split(",")) if (p && !APP_PERMISSIONS.has(p)) bad.push(p);
+    }
+  }
+  return bad;
+}
+
 const findings = [];
 let checked = 0;
 
@@ -194,6 +226,16 @@ for (const file of FILES) {
     checked++;
     const rel = relative(ROOT, file);
     const loc = `${rel}:${c.lineNo}`;
+
+    for (const value of permissionFindings(toks)) {
+      findings.push({
+        loc,
+        line: c.line,
+        kind: "unknown-permission",
+        detail: value,
+        inline: c.inline,
+      });
+    }
 
     // interleaved parse: flags may appear between subcommands
     let cmd = program;

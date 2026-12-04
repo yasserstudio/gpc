@@ -226,10 +226,9 @@ gpc releases rollout complete --track production
 
 ### Release Notes
 ```
-gpc releases notes set --track beta --notes "Bug fixes"
-gpc releases notes set --track beta --lang de --notes "Fehlerbehebungen"
-gpc releases notes set --track beta --file notes.txt
 gpc releases notes get --track production
+gpc releases upload app.aab --track beta --notes "Bug fixes"
+gpc releases upload app.aab --track beta --notes-dir ./release-notes   # <dir>/<lang>.txt per locale
 ```
 
 ### Diff
@@ -405,8 +404,8 @@ gpc pricing convert --from USD --amount 9.99
 ```
 gpc reports download financial --month 2026-02
 gpc reports download financial --month 2026-02 --output-file report.csv
-gpc reports download stats --month 2026-02
-gpc reports list
+gpc reports download stats --month 2026-02 --type installs
+gpc reports list earnings --month 2026-02
 ```
 
 ---
@@ -414,14 +413,15 @@ gpc reports list
 ## Users & Permissions
 ```
 gpc users list --developer-id <id>
-gpc users invite user@company.com --developer-id <id> --role ADMIN
-gpc users invite user@company.com --developer-id <id> --role CAN_VIEW_FINANCIAL_DATA CAN_REPLY_TO_REVIEWS
+gpc users invite user@company.com --developer-id <id> --role CAN_SEE_ALL_APPS CAN_VIEW_FINANCIAL_DATA_GLOBAL
+gpc users invite user@company.com --developer-id <id> --grant "com.example.app:CAN_REPLY_TO_REVIEWS,CAN_VIEW_APP_QUALITY"
 gpc users remove user@company.com --developer-id <id>
 gpc grants list user@example.com --developer-id <id>
-gpc grants create user@example.com --developer-id <id> --package com.example.app --permissions CAN_MANAGE_RELEASES
+gpc grants create user@example.com --developer-id <id> --package com.example.app --permissions CAN_MANAGE_TRACK_APKS,CAN_MANAGE_PUBLIC_LISTING
 ```
 
-Developer-level permissions for --role: ADMIN, CAN_VIEW_FINANCIAL_DATA, CAN_MANAGE_PERMISSIONS, CAN_REPLY_TO_REVIEWS, CAN_MANAGE_PUBLIC_LISTING, CAN_MANAGE_TRACK_USERS, CAN_MANAGE_TRACK_CONFIGURATION, CAN_VIEW_NON_FINANCIAL_DATA
+Developer-level permissions for --role (Google's DeveloperLevelPermission, sent as given): CAN_SEE_ALL_APPS, CAN_VIEW_FINANCIAL_DATA_GLOBAL, CAN_MANAGE_PERMISSIONS_GLOBAL, CAN_EDIT_GAMES_GLOBAL, CAN_PUBLISH_GAMES_GLOBAL, CAN_REPLY_TO_REVIEWS_GLOBAL, CAN_MANAGE_PUBLIC_APKS_GLOBAL, CAN_MANAGE_TRACK_APKS_GLOBAL, CAN_MANAGE_TRACK_USERS_GLOBAL, CAN_MANAGE_PUBLIC_LISTING_GLOBAL, CAN_MANAGE_DRAFT_APPS_GLOBAL, CAN_CREATE_MANAGED_PLAY_APPS_GLOBAL, CAN_CHANGE_MANAGED_PLAY_SETTING_GLOBAL, CAN_MANAGE_ORDERS_GLOBAL, CAN_MANAGE_APP_CONTENT_GLOBAL, CAN_VIEW_NON_FINANCIAL_DATA_GLOBAL, CAN_VIEW_APP_QUALITY_GLOBAL, CAN_MANAGE_DEEPLINKS_GLOBAL. There is no ADMIN value.
+App-level permissions for --grant and grants --permissions: the same names without _GLOBAL (CAN_ACCESS_APP, CAN_VIEW_FINANCIAL_DATA, CAN_REPLY_TO_REVIEWS, CAN_MANAGE_TRACK_APKS, ...), minus CAN_SEE_ALL_APPS, the games and the Managed Play ones.
 
 ---
 

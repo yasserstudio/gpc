@@ -157,7 +157,7 @@ Checks that the signing certificate is consistent across your two most recent re
 gpc verify checklist
 ```
 
-Interactive walkthrough of all verification steps. Auto-detects what it can (account active, app accessible, bundles uploaded, Play App Signing enrolled) and prompts for manual confirmations. Includes an enforcement-timeline step noting that enforcement begins September 30, 2026 in Brazil, Indonesia, Singapore, and Thailand, and that Play App Signing apps auto-register. A registration step reflects the July 15, 2026 mandate that every app on your account must be registered in Play Console or risk removal. Outputs a markdown report for CI artifacts.
+Interactive walkthrough of all verification steps. Auto-detects what it can (account active, app accessible, bundles uploaded, Play App Signing enrolled) and prompts for manual confirmations. Includes an enforcement-timeline step: enforcement began September 30, 2026 in Brazil, Indonesia, Singapore, and Thailand, the global rollout starts in January 2027, Google asks you to register every app by March 1, 2027, and Play App Signing apps auto-register. A registration step reflects the July 15, 2026 mandate that every app on your account must be registered in Play Console or risk removal. Outputs a markdown report for CI artifacts.
 
 ### Verification status
 
@@ -173,7 +173,7 @@ Account-aware verification status: shows your app info, bundle count, Play App S
 gpc preflight app.aab
 ```
 
-Runs 9 offline policy scanners including targetSdk compliance, permissions, and signing checks. The policy scanner also emits an informational developer-verification advisory (rule `policy-developer-verification`) reminding you of the September 30, 2026 enforcement markets and the July 15, 2026 mandate to register every app in Play Console. It is `info` severity and never fails a run, since whether an app is affected depends on its distribution markets and account registration, not anything in the AAB.
+Runs 9 offline policy scanners including targetSdk compliance, permissions, and signing checks. The policy scanner also emits an informational developer-verification advisory (rule `policy-developer-verification`) reminding you of the timeline (enforced in four countries since September 30, 2026, global rollout from January 2027, register every app by March 1, 2027) and the July 15, 2026 mandate to register every app in Play Console. It is `info` severity and never fails a run, since whether an app is affected depends on its distribution markets and account registration, not anything in the AAB.
 
 ### Health checks
 

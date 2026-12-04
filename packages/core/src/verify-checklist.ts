@@ -1,3 +1,4 @@
+import { DEVELOPER_VERIFICATION } from "./developer-verification.js";
 export interface ChecklistItem {
   id: string;
   title: string;
@@ -57,7 +58,7 @@ export function buildChecklist(input: ChecklistInput): ChecklistResult {
     resolveManualStep(
       "enforcement-markets",
       "Verification enforcement timeline reviewed",
-      "Enforcement began September 30, 2026 in Brazil, Indonesia, Singapore, and Thailand. The global rollout starts in January 2027 with seven app stores, Google Play among them, and expands over several months. Google asks every developer to verify their identity and register their apps by March 1, 2027. Apps using Play App Signing are auto-registered.",
+      `${DEVELOPER_VERIFICATION.timeline} Apps using Play App Signing are auto-registered.`,
       VERIFICATION_PAGE,
       answers,
     ),

@@ -52,7 +52,7 @@ gpc verify
 ```
 Android Developer Verification
 
-  Status:   Enforcement begins September 30, 2026 (158 days, BR/ID/SG/TH)
+  Status:   Enforced since September 30, 2026 (BR/ID/SG/TH). Global rollout from January 2027: register every app by March 1, 2027 (87 days).
   Account:  ci@project.iam.gserviceaccount.com
   App:      com.example.app
   Bundles:  12 (latest: v86)

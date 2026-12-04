@@ -181,8 +181,8 @@ If the fingerprints don't match:
   ✓ Play signing cert (v86): AB:CD:12:34:...
   ✗ Signing key mismatch: local EF:56:78:90:... vs Play AB:CD:12:34:...
     Your local keystore does not match the Play signing certificate. If you distribute
-    outside Play with this key, register it in Play Console to avoid installation blocks
-    after September 30, 2026.
+    outside Play with this key, register it in Play Console by March 1, 2027 to avoid
+    installation blocks as developer verification rolls out.
 ```
 
 Environment variable alternatives: `GPC_KEYSTORE_PATH` and `GPC_STORE_PASSWORD` can be used instead of `--keystore` and `--store-pass`.

@@ -9,6 +9,12 @@ import { resolve, join } from "node:path";
 import { lookup } from "node:dns/promises";
 import { isNewerVersion } from "../update-check.js";
 import type { ReadinessSignal, ReadinessSignalStatus, ReadinessScore } from "@gpc-cli/core";
+import {
+  DEVELOPER_VERIFICATION,
+  daysUntil,
+  describeVerificationDeadline,
+  verificationPhase,
+} from "@gpc-cli/core";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -566,17 +572,14 @@ async function checkReportsBucketAccess(bucket: string, accessToken: string): Pr
 // Verification deadline check
 // ---------------------------------------------------------------------------
 
-const VERIFICATION_ENFORCEMENT = new Date("2026-09-30");
-
 export function checkVerificationDeadline(): CheckResult {
-  const daysLeft = Math.ceil(
-    (VERIFICATION_ENFORCEMENT.getTime() - Date.now()) / (1000 * 60 * 60 * 24),
-  );
-  if (daysLeft > 0) {
+  const message = `Android developer verification: ${describeVerificationDeadline()}`;
+  if (verificationPhase() === "before-enforcement") {
+    const daysLeft = daysUntil(DEVELOPER_VERIFICATION.enforcementDate);
     return {
       name: "verification",
       status: daysLeft <= 90 ? "warn" : "info",
-      message: `Android developer verification enforcement begins September 30, 2026 (${daysLeft} days, BR/ID/SG/TH)`,
+      message,
       suggestion:
         "Run 'gpc verify' for details or 'gpc verify checklist' for a readiness walkthrough",
     };
@@ -584,8 +587,7 @@ export function checkVerificationDeadline(): CheckResult {
   return {
     name: "verification",
     status: "warn",
-    message:
-      "Android developer verification is enforced since September 30, 2026 (BR/ID/SG/TH) and rolls out globally from January 2027. Verify your account and register every app by March 1, 2027.",
+    message,
     suggestion: "Run 'gpc verify checklist' to check your readiness",
   };
 }
@@ -926,8 +928,7 @@ async function checkSigningKey(
         name: "signing-local",
         status: "fail",
         message: `Signing key mismatch: local ${local.sha256} vs Play ${apiFingerprint}`,
-        suggestion:
-          "Your local keystore does not match the Play signing certificate. If you distribute outside Play with this key, register it in Play Console to avoid installation blocks after September 30, 2026.",
+        suggestion: `Your local keystore does not match the Play signing certificate. If you distribute outside Play with this key, register it in Play Console by ${DEVELOPER_VERIFICATION.registerByLabel} to avoid installation blocks as developer verification rolls out.`,
       });
     }
   } catch (err) {

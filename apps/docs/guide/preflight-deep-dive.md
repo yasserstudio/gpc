@@ -337,7 +337,7 @@ Signing Key Consistency
   Previous: AB:CD:12:34:...
   Current:  EF:56:78:90:...
 
-  ⚠ If intentional, register the new key in Play Console before September 30, 2026.
+  ⚠ If intentional, register the new key in Play Console by March 1, 2027.
 ```
 
 First release (nothing to compare):

@@ -75,12 +75,12 @@ gpc users list --developer-id 1234567890
   "users": [
     {
       "email": "admin@example.com",
-      "developerAccountPermissions": ["ADMIN"],
+      "developerAccountPermissions": ["CAN_SEE_ALL_APPS", "CAN_MANAGE_PERMISSIONS_GLOBAL"],
       "name": "Admin User"
     },
     {
       "email": "reviewer@example.com",
-      "developerAccountPermissions": ["CAN_REPLY_TO_REVIEWS"],
+      "developerAccountPermissions": ["CAN_REPLY_TO_REVIEWS_GLOBAL"],
       "grants": [
         {
           "packageName": "com.example.myapp",
@@ -142,7 +142,9 @@ gpc users invite <email> [options]
 | `--role`         |       | `string[]` |         | Developer-level permissions (space-separated)          |
 | `--grant`        |       | `string[]` |         | Per-app grants (format: `com.example.app:PERM1,PERM2`) |
 
-Available developer-level permissions: `ADMIN`, `CAN_VIEW_FINANCIAL_DATA`, `CAN_MANAGE_PERMISSIONS`, `CAN_REPLY_TO_REVIEWS`, `CAN_MANAGE_PUBLIC_LISTING`, `CAN_MANAGE_TRACK_USERS`, `CAN_MANAGE_TRACK_CONFIGURATION`, `CAN_VIEW_NON_FINANCIAL_DATA`.
+Developer-level permissions are Google's `DeveloperLevelPermission` values, sent as given: `CAN_SEE_ALL_APPS`, `CAN_VIEW_FINANCIAL_DATA_GLOBAL`, `CAN_MANAGE_PERMISSIONS_GLOBAL`, `CAN_EDIT_GAMES_GLOBAL`, `CAN_PUBLISH_GAMES_GLOBAL`, `CAN_REPLY_TO_REVIEWS_GLOBAL`, `CAN_MANAGE_PUBLIC_APKS_GLOBAL`, `CAN_MANAGE_TRACK_APKS_GLOBAL`, `CAN_MANAGE_TRACK_USERS_GLOBAL`, `CAN_MANAGE_PUBLIC_LISTING_GLOBAL`, `CAN_MANAGE_DRAFT_APPS_GLOBAL`, `CAN_CREATE_MANAGED_PLAY_APPS_GLOBAL`, `CAN_CHANGE_MANAGED_PLAY_SETTING_GLOBAL`, `CAN_MANAGE_ORDERS_GLOBAL`, `CAN_MANAGE_APP_CONTENT_GLOBAL`, `CAN_VIEW_NON_FINANCIAL_DATA_GLOBAL`, `CAN_VIEW_APP_QUALITY_GLOBAL`, `CAN_MANAGE_DEEPLINKS_GLOBAL`. There is no `ADMIN` value: an admin is a user with the permissions they need.
+
+Per-app grants (`--grant`) use the app-level names, the same names without `_GLOBAL` (for example `CAN_ACCESS_APP`, `CAN_REPLY_TO_REVIEWS`, `CAN_MANAGE_PUBLIC_LISTING`).
 
 ### Example
 
@@ -151,7 +153,7 @@ Invite with developer-level roles:
 ```bash
 gpc users invite user@example.com \
   --developer-id 1234567890 \
-  --role ADMIN CAN_VIEW_FINANCIAL_DATA
+  --role CAN_SEE_ALL_APPS CAN_VIEW_FINANCIAL_DATA_GLOBAL
 ```
 
 Invite with per-app grants:
@@ -167,7 +169,7 @@ Invite with both roles and grants:
 ```bash
 gpc users invite user@example.com \
   --developer-id 1234567890 \
-  --role CAN_VIEW_FINANCIAL_DATA \
+  --role CAN_VIEW_FINANCIAL_DATA_GLOBAL \
   --grant "com.example.app1:CAN_MANAGE_PUBLIC_LISTING" \
   --grant "com.example.app2:CAN_REPLY_TO_REVIEWS"
 ```
@@ -177,7 +179,7 @@ Preview without sending:
 ```bash
 gpc users invite user@example.com \
   --developer-id 1234567890 \
-  --role ADMIN \
+  --role CAN_SEE_ALL_APPS \
   --dry-run
 ```
 
@@ -208,7 +210,7 @@ Update developer-level permissions:
 ```bash
 gpc users update user@example.com \
   --developer-id 1234567890 \
-  --role CAN_VIEW_FINANCIAL_DATA CAN_REPLY_TO_REVIEWS
+  --role CAN_VIEW_FINANCIAL_DATA_GLOBAL CAN_REPLY_TO_REVIEWS_GLOBAL
 ```
 
 Update per-app grants:

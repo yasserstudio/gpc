@@ -1,7 +1,13 @@
 // Named exports only. No default export.
 
 import type { Command } from "commander";
-import { runPreflight, getAllScannerNames, formatOutput, GpcError } from "@gpc-cli/core";
+import {
+  runPreflight,
+  getAllScannerNames,
+  formatOutput,
+  GpcError,
+  DEVELOPER_VERIFICATION,
+} from "@gpc-cli/core";
 import type { FindingSeverity } from "@gpc-cli/core";
 import { getOutputFormat } from "../format.js";
 import { loadConfig } from "@gpc-cli/config";
@@ -140,7 +146,7 @@ export function registerPreflightCommand(program: Command): void {
           console.log(`  ${dim("Current:")}  ${result.currentFingerprint}`);
           console.log("");
           console.log(
-            `  ${yellow("⚠")} If intentional, register the new key in Play Console before September 2026.`,
+            `  ${yellow("⚠")} If intentional, register the new key in Play Console by ${DEVELOPER_VERIFICATION.registerByLabel}.`,
           );
         }
         console.log("");
