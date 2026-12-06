@@ -120,6 +120,10 @@ Private docs in `.dev/` (gitignored) — internal use only.
 
 ## Agent skills
 
+### Code review
+
+The `code-review` skill's Standards/Spec sub-agents run as `code-review-axis` (`.claude/agents/code-review-axis.md`). Diffs touching payments/wallet, auth/RLS, secrets, migrations or anti-fraud get a full-tool review on the strongest model instead.
+
 ### Issue tracker
 
 GitHub Issues on yasserstudio/gpc for user-reported work; self-found work stays in `.dev/engineering/ROADMAP.md`. See `docs/agents/issue-tracker.md`.
