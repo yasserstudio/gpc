@@ -75,7 +75,7 @@ Flags the `AndroidManifest.xml` configurations that cause the fastest rejections
 ::: info Android 17 (API 37) -- Heads Up
 Android 17 reaches stable in June 2026. Apps targeting API 37 will have `screenOrientation`, `resizeableActivity`, `minAspectRatio`, and `maxAspectRatio` ignored on displays wider than 600dp (no opt-out). Background audio will require `MediaSessionService` (Media3 1.10+). A new `ACCESS_LOCAL_NETWORK` permission is required for mDNS, raw sockets, and device discovery.
 
-Two sensitive-permission policies become mandatory for apps targeting API 37+ on **January 27, 2027**: broad contacts access needs a Play Console declaration (otherwise use the Android Contact Picker), and one-time precise location must use the location button, with a Play Console declaration for `ACCESS_FINE_LOCATION`. Preflight already flags both (`contacts-permission-broad`, `location-minimal-scope`). The large-screen resizability check and the API 37 target-SDK floor will follow once the target-SDK deadline is announced.
+Two sensitive-permission policies become mandatory for apps targeting API 37+ on **January 27, 2027**: broad contacts access needs a Play Console declaration (otherwise use the Android Contact Picker), and one-time precise location must use the location button, with a Play Console declaration for `ACCESS_FINE_LOCATION`. Preflight already flags both (`contacts-permission-broad`, `location-minimal-scope`). Google has since set the API 37 deadline: new apps and updates must target it from August 2027, and preflight notes it (`targetSdk-api37-upcoming`, see [Adaptive quality and target API 37](#adaptive-quality-and-target-api-37)). A check for orientation locks that API 37 ignores on large screens is not built yet.
 :::
 
 ### 2. Permissions
@@ -289,6 +289,18 @@ Google announced two further requirements on August 26, 2026. Both appear as dat
 - **Zero-Tap Sign-In (April 2027).** Apps that support user sign-in must restore the signed-in state when a user moves to a new Android device, using the [Android Restore Credentials API](https://developer.android.com/identity/sign-in/restore-credentials). From April 2027, Google Play requires this to maintain full publishing capabilities and optimal Play Store visibility. Games are currently exempt.
 
 Source: [App quality, memory optimization, and secure onboarding](https://android-developers.googleblog.com/2026/08/app-quality-memory-optimization-secure-onboarding.html) on the Android Developers Blog.
+
+## Adaptive quality and target API 37
+
+Google announced on November 18, 2026 that Play will hold apps to the [adaptive app quality guidelines](https://developer.android.com/docs/quality-guidelines/adaptive-app-quality), starting with foldables. Two items in `gpc verify checklist` carry the dates, and one preflight rule covers the target API:
+
+- **Tier 3 on foldables (April 2027).** Apps must meet at least [Tier 3, Adaptive ready](https://developer.android.com/docs/quality-guidelines/adaptive-app-quality/tier-3): run full screen on all form factors and support basic external input. Apps that miss it can no longer publish or update and may have reduced visibility. Games must meet Tier 3 for large screens and foldables from August 2027.
+- **Foldable screenshots (April 2027).** New apps and updates need 3 foldable screenshots in addition to the 2 phone screenshots. Games need at least 3 foldable screenshots plus 1 phone screenshot, in the game's primary orientation. The Play Developer API has no foldable image type yet, so GPC cannot upload or check them; add them in Play Console.
+- **Target API 37 (August 2027).** New apps and updates must target API level 37 (Android 17), which ignores orientation and resizability restrictions on large screens with no opt-out. Preflight reports `targetSdk-api37-upcoming` (info) when your AAB targets an API level below 37.
+
+Preflight cannot judge Tier 3 itself: whether an app fills the screen or letterboxes is runtime behavior. Test on a foldable and a tablet emulator.
+
+Sources: [New adaptive quality standards on Google Play](https://developer.android.com/blog/posts/google-play-adaptive-quality-standards) and [game quality on foldables and large screens](https://developer.android.com/blog/posts/elevating-game-quality-foldables-large-screens-google-play) on the Android Developers Blog.
 
 ## What preflight cannot catch
 

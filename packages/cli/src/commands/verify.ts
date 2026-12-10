@@ -6,6 +6,7 @@ import { loadConfig } from "@gpc-cli/config";
 import {
   buildChecklist,
   renderChecklistMarkdown,
+  ADAPTIVE_QUALITY,
   DEVELOPER_VERIFICATION,
   daysUntil,
   describeVerificationDeadline,
@@ -122,6 +123,53 @@ async function probeApp(accessToken: string, packageName: string): Promise<AppPr
   }
 
   return result;
+}
+
+/**
+ * One question per manual checklist item in buildChecklist(), in the same order.
+ * Anything missing here can never resolve past "cannot-detect" (a test checks this).
+ */
+export function checklistManualSteps(): { id: string; question: string }[] {
+  return [
+    {
+      id: "identity-verified",
+      question: "Have you completed identity verification in Play Console?",
+    },
+    {
+      id: "enforcement-markets",
+      question: `Have you reviewed the enforcement timeline (${DEVELOPER_VERIFICATION.regions.join(", ")} since ${DEVELOPER_VERIFICATION.enforcementLabel}; global from ${DEVELOPER_VERIFICATION.globalRolloutLabel}, apps registered by ${DEVELOPER_VERIFICATION.registerByLabel})?`,
+    },
+    {
+      id: "auto-registration-reviewed",
+      question: "Have you reviewed your auto-registration results in Play Console?",
+    },
+    {
+      id: "all-apps-registered",
+      question: "Is every app on your account registered in Play Console?",
+    },
+    {
+      id: "memory-quality-thresholds",
+      question:
+        "Have you reviewed the February 15, 2027 memory and DEX optimization quality requirements?",
+    },
+    {
+      id: "restore-credentials",
+      question:
+        "Does your sign-in flow implement the Android Restore Credentials API (Zero-Tap Sign-In)?",
+    },
+    {
+      id: "adaptive-quality-tier3",
+      question: `Does your app meet adaptive quality Tier 3 on foldables (required from ${ADAPTIVE_QUALITY.appsTier3Label}; games on large screens from ${ADAPTIVE_QUALITY.gamesTier3Label})?`,
+    },
+    {
+      id: "foldable-screenshots",
+      question: `Are 3 foldable screenshots ready for your store listing (required from ${ADAPTIVE_QUALITY.screenshotsLabel})?`,
+    },
+    {
+      id: "additional-keys",
+      question: "Have you registered all additional signing keys used outside Play?",
+    },
+  ];
 }
 
 export function registerVerifyCommand(program: Command): void {
@@ -321,40 +369,7 @@ export function registerVerifyCommand(program: Command): void {
         console.log(bold("Developer Verification Checklist"));
         console.log(dim("  Answer Y/N for items we cannot auto-detect.\n"));
 
-        // One entry per manual checklist item in buildChecklist(), in the same
-        // order. Anything missing here can never resolve past "cannot-detect".
-        const manualSteps = [
-          {
-            id: "identity-verified",
-            question: "Have you completed identity verification in Play Console?",
-          },
-          {
-            id: "enforcement-markets",
-            question: `Have you reviewed the enforcement timeline (${DEVELOPER_VERIFICATION.regions.join(", ")} since ${DEVELOPER_VERIFICATION.enforcementLabel}; global from ${DEVELOPER_VERIFICATION.globalRolloutLabel}, apps registered by ${DEVELOPER_VERIFICATION.registerByLabel})?`,
-          },
-          {
-            id: "auto-registration-reviewed",
-            question: "Have you reviewed your auto-registration results in Play Console?",
-          },
-          {
-            id: "all-apps-registered",
-            question: "Is every app on your account registered in Play Console?",
-          },
-          {
-            id: "memory-quality-thresholds",
-            question:
-              "Have you reviewed the February 15, 2027 memory and DEX optimization quality requirements?",
-          },
-          {
-            id: "restore-credentials",
-            question:
-              "Does your sign-in flow implement the Android Restore Credentials API (Zero-Tap Sign-In)?",
-          },
-          {
-            id: "additional-keys",
-            question: "Have you registered all additional signing keys used outside Play?",
-          },
-        ];
+        const manualSteps = checklistManualSteps();
 
         for (const step of manualSteps) {
           interactiveAnswers[step.id] = await promptConfirm(step.question, false);

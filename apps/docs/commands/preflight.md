@@ -35,7 +35,7 @@ See the [Preflight Deep-Dive](/guide/preflight-deep-dive) guide — how the 9 sc
 
 Android 17 reaches stable in June 2026 with a major behavior change: **mandatory large-screen resizability**. Apps targeting API 37 will have `screenOrientation`, `resizeableActivity`, `minAspectRatio`, and `maxAspectRatio` manifest attributes ignored on displays wider than 600dp. There is no opt-out.
 
-The target SDK deadline for API 37 has not been announced yet (historically 12-18 months after stable release; for reference, the API 36 deadline is August 31, 2026). GPC will add a manifest scanner check when the deadline is announced. In the meantime, test your app on large-screen devices and remove hardcoded orientation locks.
+Google [announced on November 18, 2026](https://developer.android.com/blog/posts/google-play-adaptive-quality-standards) that new apps and updates must target API 37 from August 2027. When your AAB targets an API level below 37 (and at or above `targetSdkMinimum`), the manifest scanner adds an info finding, `targetSdk-api37-upcoming`, with that date. Test your app on large-screen devices and remove hardcoded orientation locks before then. The same announcement brings adaptive quality requirements from April 2027 (Tier 3 on foldables, foldable screenshots); `gpc verify checklist` carries them, see [Adaptive quality in 2027](/guide/preflight-deep-dive#adaptive-quality-and-target-api-37).
 
 Two sensitive-permission policies **are** already dated: broad contacts access and precise-location minimum scope become mandatory for apps targeting API 37+ on **January 27, 2027** (moved from October 28, 2026 in Google's October 29, 2026 policy update). Preflight flags both today (`contacts-permission-broad`, `location-minimal-scope`).
 :::
@@ -108,7 +108,7 @@ Run only the manifest scanner.
 gpc preflight manifest app.aab
 ```
 
-Checks: targetSdkVersion, debuggable, testOnly, versionCode, cleartext traffic, missing `android:exported`, missing `foregroundServiceType`.
+Checks: targetSdkVersion (and the August 2027 move to API 37), debuggable, testOnly, versionCode, cleartext traffic, missing `android:exported`, missing `foregroundServiceType`.
 
 ## `preflight permissions`
 

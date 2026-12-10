@@ -83,7 +83,7 @@ describe("buildChecklist", () => {
       interactiveAnswers: { "identity-verified": true },
     });
     expect(result.completed).toBe(5);
-    expect(result.total).toBe(11);
+    expect(result.total).toBe(13);
   });
 
   it("uses singular for 1 bundle", () => {
@@ -123,7 +123,7 @@ describe("buildChecklist", () => {
     expect(result.items.find((i) => i.id === "app-accessible")).toBeUndefined();
     expect(result.items.find((i) => i.id === "bundle-uploaded")).toBeUndefined();
     expect(result.items.find((i) => i.id === "play-app-signing")).toBeUndefined();
-    expect(result.total).toBe(8);
+    expect(result.total).toBe(10);
   });
 
   it("includes a memory quality step citing the February 15, 2027 deadline", () => {
@@ -158,6 +158,44 @@ describe("buildChecklist", () => {
     });
     expect(result.items.find((i) => i.id === "memory-quality-thresholds")?.status).toBe("done");
     expect(result.items.find((i) => i.id === "restore-credentials")?.status).toBe("action-needed");
+  });
+
+  it("includes an adaptive quality step citing Tier 3 on foldables from April 2027", () => {
+    const result = buildChecklist({ authenticated: true });
+    const tier3 = result.items.find((i) => i.id === "adaptive-quality-tier3");
+    expect(tier3).toBeDefined();
+    expect(tier3?.status).toBe("cannot-detect");
+    expect(tier3?.detail).toContain("Starting April 2027");
+    expect(tier3?.detail).toContain("Tier 3");
+    expect(tier3?.detail).toContain("foldables");
+    expect(tier3?.detail).toContain("no longer be able to publish or update");
+    expect(tier3?.detail).toContain("Games");
+    expect(tier3?.detail).toContain("August 2027");
+    expect(tier3?.detail).toContain("API level 37");
+    expect(tier3?.actionUrl).toContain("adaptive-app-quality/tier-3");
+  });
+
+  it("includes a foldable screenshots step with the app and game counts", () => {
+    const result = buildChecklist({ authenticated: true });
+    const shots = result.items.find((i) => i.id === "foldable-screenshots");
+    expect(shots).toBeDefined();
+    expect(shots?.status).toBe("cannot-detect");
+    expect(shots?.detail).toContain("April 2027");
+    expect(shots?.detail).toContain("3 foldable screenshots");
+    expect(shots?.detail).toContain("2 phone screenshots");
+    expect(shots?.detail).toContain("1 phone screenshot");
+    expect(shots?.actionUrl).toContain("support.google.com");
+  });
+
+  it("resolves the adaptive quality steps from interactive answers", () => {
+    const result = buildChecklist({
+      authenticated: true,
+      interactiveAnswers: { "adaptive-quality-tier3": true, "foldable-screenshots": false },
+    });
+    expect(result.items.find((i) => i.id === "adaptive-quality-tier3")?.status).toBe("done");
+    const shots = result.items.find((i) => i.id === "foldable-screenshots");
+    expect(shots?.status).toBe("action-needed");
+    expect(shots?.actionUrl).toBeDefined();
   });
 
   it("includes an all-apps-registered step citing the July 15 2026 registration mandate", () => {

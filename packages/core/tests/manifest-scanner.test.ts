@@ -37,7 +37,32 @@ function makeCtx(
 
 describe("manifestScanner", () => {
   it("returns no findings for a clean manifest", async () => {
-    const findings = await manifestScanner.scan(makeCtx(makeManifest()));
+    const findings = await manifestScanner.scan(makeCtx(makeManifest({ targetSdk: 37 })));
+    expect(findings).toEqual([]);
+  });
+
+  it("notes the August 2027 target API 37 requirement when the app targets 36", async () => {
+    const findings = await manifestScanner.scan(makeCtx(makeManifest({ targetSdk: 36 })));
+    expect(findings).toHaveLength(1);
+    const f = findings[0]!;
+    expect(f.ruleId).toBe("targetSdk-api37-upcoming");
+    expect(f.severity).toBe("info");
+    expect(f.title).toContain("API 37");
+    expect(f.message).toContain("August 2027");
+    expect(f.message).toContain("API 36");
+    expect(f.suggestion).toContain("600dp");
+    expect(f.policyUrl).toContain("developer.android.com");
+  });
+
+  it("does not repeat the API 37 note when targetSdk is below the minimum", async () => {
+    const findings = await manifestScanner.scan(makeCtx(makeManifest({ targetSdk: 33 })));
+    expect(findings.map((f) => f.ruleId)).toEqual(["targetSdk-below-minimum"]);
+  });
+
+  it("does not add the API 37 note when the configured minimum is already 37", async () => {
+    const findings = await manifestScanner.scan(
+      makeCtx(makeManifest({ targetSdk: 37 }), { targetSdkMinimum: 37 }),
+    );
     expect(findings).toEqual([]);
   });
 

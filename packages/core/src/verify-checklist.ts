@@ -1,4 +1,6 @@
+import { ADAPTIVE_QUALITY } from "./adaptive-quality.js";
 import { DEVELOPER_VERIFICATION } from "./developer-verification.js";
+
 export interface ChecklistItem {
   id: string;
   title: string;
@@ -102,6 +104,26 @@ export function buildChecklist(input: ChecklistInput): ChecklistResult {
       "Starting April 2027, apps that support user sign-in must restore the signed-in state when a user moves to a new Android device, using the Android Restore Credentials API, to keep full publishing capabilities and optimal Play Store visibility. Games are currently exempt. Adopt the Restore Credentials API in your sign-in flow. Source: " +
         QUALITY_REQUIREMENTS_ANNOUNCEMENT,
       RESTORE_CREDENTIALS_DOCS,
+      answers,
+    ),
+  );
+
+  items.push(
+    resolveManualStep(
+      "adaptive-quality-tier3",
+      "Adaptive quality (Tier 3) met on foldables",
+      `Starting ${ADAPTIVE_QUALITY.appsTier3Label}, apps must meet at least Tier 3 (Adaptive ready) of the Android adaptive app quality guidelines on foldables: run full screen on all form factors and support basic external input devices. Apps that miss it will no longer be able to publish or update on Google Play, and may have reduced visibility. Games must meet Tier 3 for large screens and foldables from ${ADAPTIVE_QUALITY.gamesTier3Label}. New apps and updates must also target API level ${ADAPTIVE_QUALITY.targetApiLevel} (Android 17) from ${ADAPTIVE_QUALITY.targetApiLabel}, which removes the opt-out for orientation and resizability restrictions on large screens. Sources: ${ADAPTIVE_QUALITY.appsAnnouncementUrl} and ${ADAPTIVE_QUALITY.gamesAnnouncementUrl}`,
+      ADAPTIVE_QUALITY.tier3GuidelinesUrl,
+      answers,
+    ),
+  );
+
+  items.push(
+    resolveManualStep(
+      "foldable-screenshots",
+      "Foldable screenshots ready for the store listing",
+      `Starting ${ADAPTIVE_QUALITY.screenshotsLabel}, new apps and updates must include 3 foldable screenshots in addition to the 2 phone screenshots. Games need at least 3 foldable screenshots plus 1 phone screenshot, in the game's primary orientation. Source: ${ADAPTIVE_QUALITY.appsAnnouncementUrl}`,
+      ADAPTIVE_QUALITY.screenshotsHelpUrl,
       answers,
     ),
   );

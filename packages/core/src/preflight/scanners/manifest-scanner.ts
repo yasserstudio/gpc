@@ -1,5 +1,6 @@
 // Named exports only. No default export.
 
+import { ADAPTIVE_QUALITY } from "../../adaptive-quality.js";
 import type { PreflightScanner, PreflightContext, PreflightFinding } from "../types.js";
 
 export const manifestScanner: PreflightScanner = {
@@ -25,6 +26,27 @@ export const manifestScanner: PreflightScanner = {
         message: `Google Play requires targetSdkVersion >= ${minTargetSdk} for new apps and updates. Your app targets API ${manifest.targetSdk}.`,
         suggestion: `Update targetSdkVersion to ${minTargetSdk} or higher in your build.gradle file.`,
         policyUrl: "https://developer.android.com/google/play/requirements/target-sdk",
+      });
+    }
+
+    // Timeline note toward the next required target API level. Skipped when the app is
+    // already below the minimum (that critical finding covers it) or the configured
+    // minimum has caught up.
+    const nextApi = ADAPTIVE_QUALITY.targetApiLevel;
+    if (
+      manifest.targetSdk >= minTargetSdk &&
+      manifest.targetSdk < nextApi &&
+      minTargetSdk < nextApi
+    ) {
+      findings.push({
+        scanner: "manifest",
+        // Rule IDs are stable public names: keep this one when the level moves on.
+        ruleId: "targetSdk-api37-upcoming",
+        severity: "info",
+        title: `Google Play will require target API ${nextApi} from ${ADAPTIVE_QUALITY.targetApiLabel}`,
+        message: `From ${ADAPTIVE_QUALITY.targetApiLabel}, new apps and updates must target API level ${nextApi} (Android 17) to be submitted to Google Play. Your app targets API ${manifest.targetSdk}.`,
+        suggestion: `Plan the move to targetSdkVersion ${nextApi}. Android 17 removes the opt-out for orientation and resizability restrictions on large screens (smallest width 600dp and up), so test on a foldable and a tablet emulator.`,
+        policyUrl: ADAPTIVE_QUALITY.appsAnnouncementUrl,
       });
     }
 
