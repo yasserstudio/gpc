@@ -15,4 +15,12 @@ describe("verify checklist prompts", () => {
     expect(steps.find((s) => s.id === "adaptive-quality-tier3")?.question).toContain("Tier 3");
     expect(steps.find((s) => s.id === "foldable-screenshots")?.question).toContain("foldable");
   });
+
+  it("asks about the February 1, 2027 trader status declaration", () => {
+    const question = checklistManualSteps().find(
+      (s) => s.id === "trader-status-declared",
+    )?.question;
+    expect(question).toContain("trader status");
+    expect(question).toContain("February 1, 2027");
+  });
 });

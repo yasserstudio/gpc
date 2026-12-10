@@ -224,6 +224,12 @@ Starting **July 22, 2026**, Google Play makes US app and game listings (name, ic
 
 Downloads still complete through Google Play on the same terms (Play's service fee still applies), but third-party stores are not governed by Play's content policies. This is a Play Console setting — there is no Play Developer API for it, so GPC cannot change it for you. Opt out (or confirm your choice) in the Play Console. See Google's [announcement](https://support.google.com/googleplay/android-developer/answer/17187609).
 
+### Do I need to declare trader status by February 1, 2027?
+
+Yes, every developer does, wherever their apps are distributed. Google Play becomes an online marketplace in the EEA and the UK on **March 1, 2027**, so all developers must declare trader or non-trader status by **February 1, 2027**. If you don't distribute in the EEA or the UK, you can declare as a non-trader. Declare it in Play Console under Manage account > Account details > About you; traders also confirm each app under Monitor and improve > Policy and programs > App content, and personal accounts add a contact phone number. Missing the deadline may lead to blocked app updates and removal from Google Play globally. From March 1, 2027, Google Play shows traders' contact details (and D-U-N-S number and terms of service link, if provided) to users worldwide, and users in the EEA and the UK see the trader's name under "Offered by".
+
+There is no Play Developer API for the declaration, so GPC cannot set it for you. `gpc verify checklist` reminds you with a dated item and a link. See Google's [trader status declaration](https://support.google.com/googleplay/android-developer/answer/17594752) page.
+
 ### Does GPC check the 2027 memory requirements?
 
 Partly. Google announced the memory quality requirements on August 26, 2026 and set the deadline to February 15, 2027 in its December 9, 2026 developer update. Apps and games must keep memory usage (anonymous RSS plus swap) and bitmap memory below the P90 thresholds on phones and tablets. Apps with more than 10 MB of DEX code (games: more than 50 MB) must reach at least 25% coverage across optimization, shrinking, and obfuscation, using R8 or another shrinker. Apps that miss them may face reduced visibility, update limits, or paused new installs; Google notifies you by email with steps to resolve or appeal. The memory thresholds are measured on real devices, so no offline tool can check them; your daily P90 values are in Play Console under Android vitals.

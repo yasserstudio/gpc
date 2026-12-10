@@ -7,6 +7,7 @@ import {
   buildChecklist,
   renderChecklistMarkdown,
   ADAPTIVE_QUALITY,
+  TRADER_STATUS,
   DEVELOPER_VERIFICATION,
   daysUntil,
   describeVerificationDeadline,
@@ -146,6 +147,10 @@ export function checklistManualSteps(): { id: string; question: string }[] {
     {
       id: "all-apps-registered",
       question: "Is every app on your account registered in Play Console?",
+    },
+    {
+      id: "trader-status-declared",
+      question: `Have you declared your trader status in Play Console (required by ${TRADER_STATUS.declareByLabel})?`,
     },
     {
       id: "memory-quality-thresholds",

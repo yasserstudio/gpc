@@ -572,6 +572,7 @@ export { checkSigningConsistency } from "./signing-consistency.js";
 export type { SigningConsistencyResult } from "./signing-consistency.js";
 export { buildChecklist, renderChecklistMarkdown } from "./verify-checklist.js";
 export { ADAPTIVE_QUALITY } from "./adaptive-quality.js";
+export { TRADER_STATUS } from "./trader-status.js";
 export {
   DEVELOPER_VERIFICATION,
   daysUntil,

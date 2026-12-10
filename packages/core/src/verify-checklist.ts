@@ -1,5 +1,6 @@
 import { ADAPTIVE_QUALITY } from "./adaptive-quality.js";
 import { DEVELOPER_VERIFICATION } from "./developer-verification.js";
+import { TRADER_STATUS } from "./trader-status.js";
 
 export interface ChecklistItem {
   id: string;
@@ -82,6 +83,16 @@ export function buildChecklist(input: ChecklistInput): ChecklistResult {
       "All Play apps registered in Play Console",
       "As of July 15, 2026, every app on your account must be registered in Play Console to meet Android developer verification requirements. Unregistered apps risk removal from Google Play. Apps using Play App Signing are auto-registered; register any others manually.",
       PLAY_CONSOLE_SETTINGS,
+      answers,
+    ),
+  );
+
+  items.push(
+    resolveManualStep(
+      "trader-status-declared",
+      "Trader status declared in Play Console",
+      `Every developer must declare trader or non-trader status by ${TRADER_STATUS.declareByLabel}, wherever their apps are distributed, because Google Play becomes an online marketplace in the EEA and the UK on ${TRADER_STATUS.marketplaceFromLabel}. Developers who don't distribute in the EEA or the UK can declare as a non-trader. Declare it in Play Console under Manage account > Account details > About you; traders also confirm each app under Monitor and improve > Policy and programs > App content, and personal accounts add a contact phone number. Missing the deadline may lead to blocked app updates and removal from Google Play globally. From ${TRADER_STATUS.marketplaceFromLabel}, Google Play shows traders' contact details to users worldwide. Source: ${TRADER_STATUS.helpUrl}`,
+      TRADER_STATUS.helpUrl,
       answers,
     ),
   );

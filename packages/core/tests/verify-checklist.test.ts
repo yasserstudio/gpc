@@ -83,7 +83,7 @@ describe("buildChecklist", () => {
       interactiveAnswers: { "identity-verified": true },
     });
     expect(result.completed).toBe(5);
-    expect(result.total).toBe(13);
+    expect(result.total).toBe(14);
   });
 
   it("uses singular for 1 bundle", () => {
@@ -123,7 +123,7 @@ describe("buildChecklist", () => {
     expect(result.items.find((i) => i.id === "app-accessible")).toBeUndefined();
     expect(result.items.find((i) => i.id === "bundle-uploaded")).toBeUndefined();
     expect(result.items.find((i) => i.id === "play-app-signing")).toBeUndefined();
-    expect(result.total).toBe(10);
+    expect(result.total).toBe(11);
   });
 
   it("includes a memory quality step citing the February 15, 2027 deadline", () => {
@@ -215,6 +215,30 @@ describe("buildChecklist", () => {
     });
     const reg = result.items.find((i) => i.id === "all-apps-registered");
     expect(reg?.status).toBe("done");
+  });
+
+  it("includes a trader status step citing the February 1, 2027 deadline and March 1 display", () => {
+    const result = buildChecklist({ authenticated: true });
+    const ids = result.items.map((i) => i.id);
+    expect(ids.indexOf("trader-status-declared")).toBe(ids.indexOf("all-apps-registered") + 1);
+    const trader = result.items.find((i) => i.id === "trader-status-declared");
+    expect(trader?.status).toBe("cannot-detect");
+    expect(trader?.detail).toContain("February 1, 2027");
+    expect(trader?.detail).toContain("March 1, 2027");
+    expect(trader?.detail).toContain("non-trader");
+    expect(trader?.actionUrl).toBe(
+      "https://support.google.com/googleplay/android-developer/answer/17594752",
+    );
+  });
+
+  it("resolves the trader status step from interactive answers", () => {
+    const result = buildChecklist({
+      authenticated: true,
+      interactiveAnswers: { "trader-status-declared": false },
+    });
+    const trader = result.items.find((i) => i.id === "trader-status-declared");
+    expect(trader?.status).toBe("action-needed");
+    expect(trader?.actionUrl).toBeDefined();
   });
 });
 
