@@ -11,6 +11,17 @@ outline: deep
 
 When users pay outside Google Play Billing, through alternative billing (for example under the EU Digital Markets Act) or the US external offers and external content links programs, you must report each transaction to Google Play. These commands create, fetch, and refund those reports.
 
+## Permissions
+
+Google requires the **Manage orders and subscriptions** permission in Play Console for every external transactions call (create, get and refund). Grant it to the service account at the account level (`CAN_MANAGE_ORDERS_GLOBAL`) or for specific apps (`CAN_MANAGE_ORDERS`):
+
+```bash
+gpc grants create sa-name@project.iam.gserviceaccount.com \
+  --package com.example.app --permissions CAN_MANAGE_ORDERS
+```
+
+Source: Google's [backend integration guide](https://developer.android.com/google/play/billing/outside-gpb-backend#configure-permissions). See [grants](./grants) and [users](./users) for managing permissions.
+
 ## Commands
 
 | Command                                                         | Description                            |

@@ -398,6 +398,18 @@ Plan transitions (student plans): the base plan names a target in `transitionTar
 
 ---
 
+## External Transactions
+```
+gpc external-transactions create --file txn.json --transaction-id order-1001
+gpc external-transactions get order-1001
+gpc external-transactions refund order-1001 --full
+gpc external-transactions refund order-1001 --partial-amount 4990000 --currency EUR --refund-id order-1001-r1
+```
+
+Report purchases made outside Google Play Billing (alternative billing, US external offers and external content links). Google requires the Play Console permission "Manage orders and subscriptions" for every call: CAN_MANAGE_ORDERS_GLOBAL on the account or CAN_MANAGE_ORDERS per app. `--partial-amount` is pre-tax micros. Refunds without a terminal need `--yes`. Docs: https://yasserstudio.github.io/gpc/commands/external-transactions
+
+---
+
 ## Pricing
 ```
 gpc pricing convert --from USD --amount 9.99
