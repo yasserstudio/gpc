@@ -18,6 +18,22 @@ function isBundleMetadata(path: string): boolean {
   );
 }
 
+/** `<module>/dex/*.dex` in an AAB, root `classes*.dex` in an APK. */
+const DEX_PATH_RE = /^(?:[^/]+\/dex\/[^/]+|classes\d*)\.dex$/;
+
+/** Written by the Android Gradle Plugin when R8 (or ProGuard) runs on a bundle. */
+const R8_MAPPING_PATH = "BUNDLE-METADATA/com.android.tools.build.obfuscation/proguard.map";
+
+/** True for compiled app code: a module's dex/ files or an APK's root classes*.dex (not .dex assets). */
+export function isDexCode(path: string): boolean {
+  return DEX_PATH_RE.test(path);
+}
+
+/** True when the bundle carries the R8/ProGuard mapping file in BUNDLE-METADATA/. */
+export function hasR8Mapping(entries: readonly ZipEntryInfo[]): boolean {
+  return entries.some((e) => e.path === R8_MAPPING_PATH);
+}
+
 /** ABI directory of a native library entry, or undefined if the entry is not one. */
 export function nativeLibAbi(path: string): string | undefined {
   return LIB_PATH_RE.exec(path)?.[1];

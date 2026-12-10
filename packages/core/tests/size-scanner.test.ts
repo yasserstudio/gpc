@@ -249,3 +249,96 @@ describe("sizeScanner", () => {
     expect(DEFAULT_PREFLIGHT_CONFIG.maxDownloadSizeMb).toBe(200);
   });
 });
+
+// Google Play product requirement (Feb 15, 2027): apps with more than 10 MB of DEX
+// code (games: more than 50 MB) must reach 25% optimization, shrinking and
+// obfuscation coverage. Google does not say how DEX size is measured, so the
+// scanner sums uncompressed .dex entries across the whole file and advises only.
+describe("DEX optimization requirement", () => {
+  const RULE = "size-dex-optimization";
+  const MAPPING = "BUNDLE-METADATA/com.android.tools.build.obfuscation/proguard.map";
+  // Google's thresholds are in "MB"; the rule reads them as decimal megabytes.
+  const DECIMAL_MB = 1_000_000;
+  const dex = (path: string, mb: number): ZipEntryInfo => ({
+    path,
+    compressedSize: (mb * DECIMAL_MB) / 2,
+    uncompressedSize: mb * DECIMAL_MB,
+  });
+  const aab = (entries: ZipEntryInfo[]) =>
+    sizeScanner.scan(makeCtx(entries, undefined, undefined, true));
+
+  it("warns when an AAB has more than 10 MB of DEX and no R8 mapping file", async () => {
+    const findings = await aab([dex("base/dex/classes.dex", 8), dex("base/dex/classes2.dex", 11)]);
+    const f = findings.find((x) => x.ruleId === RULE);
+    expect(f).toBeDefined();
+    expect(f!.severity).toBe("warning");
+    expect(f!.scanner).toBe("size");
+    expect(f!.message).toContain("19.0 MB");
+    expect(f!.message).toContain("February 15, 2027");
+    expect(f!.message).toContain("no R8 mapping file");
+    expect(f!.message).toContain("50 MB");
+    expect(f!.suggestion).toContain("R8");
+    expect(f!.policyUrl).toContain("support.google.com/googleplay/android-developer");
+  });
+
+  it("is info when the bundle carries an R8 mapping file", async () => {
+    const findings = await aab([
+      dex("base/dex/classes.dex", 11),
+      { path: MAPPING, compressedSize: MB, uncompressedSize: 4 * MB },
+    ]);
+    const f = findings.find((x) => x.ruleId === RULE);
+    expect(f).toBeDefined();
+    expect(f!.severity).toBe("info");
+    expect(f!.message).toContain("R8 mapping file");
+    expect(f!.message).not.toContain("no R8 mapping file");
+  });
+
+  it("counts DEX in every module, including deferred ones", async () => {
+    const findings = await sizeScanner.scan(
+      makeCtx(
+        [dex("base/dex/classes.dex", 6), dex("feature/dex/classes.dex", 5)],
+        undefined,
+        ["feature"],
+        true,
+      ),
+    );
+    expect(findings.find((x) => x.ruleId === RULE)?.message).toContain("11.0 MB");
+  });
+
+  it("ignores .dex files shipped as assets", async () => {
+    const findings = await aab([dex("base/dex/classes.dex", 4), dex("base/assets/plugin.dex", 9)]);
+    expect(findings.find((x) => x.ruleId === RULE)).toBeUndefined();
+  });
+
+  it("notes the games threshold between 10 and 50 MB", async () => {
+    const findings = await aab([dex("base/dex/classes.dex", 12)]);
+    expect(findings.find((x) => x.ruleId === RULE)!.message).toContain("games category");
+  });
+
+  it("flags 10.2 decimal MB (below 10 MiB), so the threshold errs toward flagging", async () => {
+    const findings = await aab([dex("base/dex/classes.dex", 10.2)]);
+    expect(findings.find((x) => x.ruleId === RULE)).toBeDefined();
+  });
+
+  it("stays silent at or below 10 MB", async () => {
+    const findings = await aab([dex("base/dex/classes.dex", 10)]);
+    expect(findings.find((x) => x.ruleId === RULE)).toBeUndefined();
+  });
+
+  it("drops the game exemption note above 50 MB", async () => {
+    const findings = await aab([dex("base/dex/classes.dex", 51)]);
+    const f = findings.find((x) => x.ruleId === RULE);
+    expect(f!.message).toContain("apps and games");
+    expect(f!.message).not.toContain("games category");
+  });
+
+  it("reads root classes*.dex in an APK and stays info (no bundle metadata to check)", async () => {
+    const findings = await sizeScanner.scan(
+      makeCtx([dex("classes.dex", 7), dex("classes2.dex", 6)]),
+    );
+    const f = findings.find((x) => x.ruleId === RULE);
+    expect(f).toBeDefined();
+    expect(f!.severity).toBe("info");
+    expect(f!.message).toContain("13.0 MB");
+  });
+});

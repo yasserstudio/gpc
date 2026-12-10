@@ -1,12 +1,31 @@
 // Named exports only. No default export.
 
-import type { PreflightScanner, PreflightContext, PreflightFinding } from "../types.js";
-import { firstInstallEntries, largestAbi, nativeLibAbi } from "../bundle-layout.js";
+import type {
+  PreflightScanner,
+  PreflightContext,
+  PreflightFinding,
+  ZipEntryInfo,
+} from "../types.js";
+import {
+  firstInstallEntries,
+  hasR8Mapping,
+  isDexCode,
+  largestAbi,
+  nativeLibAbi,
+} from "../bundle-layout.js";
 
 const MB = 1024 * 1024;
 /** https://support.google.com/googleplay/android-developer/answer/9859372 */
 const PLAY_MOBILE_DATA_DIALOG_MB = 200;
 const mb = (bytes: number): string => (bytes / MB).toFixed(1);
+/** Google Play product requirement, enforced from Feb 15, 2027. */
+const DEX_THRESHOLD_APP_MB = 10;
+const DEX_THRESHOLD_GAME_MB = 50;
+/** Google writes "MB" without a unit definition; decimal megabytes err toward flagging. */
+const DECIMAL_MB = 1_000_000;
+const decimalMb = (bytes: number): string => (bytes / DECIMAL_MB).toFixed(1);
+const DEX_REQUIREMENT_URL =
+  "https://support.google.com/googleplay/android-developer/answer/18852573";
 
 export const sizeScanner: PreflightScanner = {
   name: "size",
@@ -105,6 +124,9 @@ export const sizeScanner: PreflightScanner = {
       });
     }
 
+    const dexFinding = dexOptimizationFinding(entries, bundle);
+    if (dexFinding) findings.push(dexFinding);
+
     // Summary
     const breakdown = [...categories.entries()]
       .sort((a, b) => b[1].compressed - a[1].compressed)
@@ -126,6 +148,52 @@ export const sizeScanner: PreflightScanner = {
     return findings;
   },
 };
+
+/**
+ * DEX code optimization requirement (Feb 15, 2027): more than 10 MB of DEX code
+ * (games: 50 MB) needs 25% optimization, shrinking and obfuscation coverage.
+ * Google does not say how DEX size is measured, so this sums uncompressed .dex
+ * bytes in every module of the file, which errs high. The coverage itself is only
+ * reported by Play Console's app bundle explorer, and whether the app is a game
+ * comes from its Play Console category, so neither can be checked here. A bundle
+ * without an R8 mapping file was very likely built without obfuscation.
+ */
+function dexOptimizationFinding(
+  entries: readonly ZipEntryInfo[],
+  isAppBundle: boolean,
+): PreflightFinding | undefined {
+  const dexBytes = entries
+    .filter((e) => isDexCode(e.path))
+    .reduce((sum, e) => sum + e.uncompressedSize, 0);
+  if (dexBytes <= DEX_THRESHOLD_APP_MB * DECIMAL_MB) return undefined;
+
+  const missingMapping = isAppBundle && !hasR8Mapping(entries);
+  const scope =
+    dexBytes > DEX_THRESHOLD_GAME_MB * DECIMAL_MB
+      ? `above both the ${DEX_THRESHOLD_APP_MB} MB threshold for apps and the ${DEX_THRESHOLD_GAME_MB} MB threshold for games, so it applies to apps and games`
+      : `above the ${DEX_THRESHOLD_APP_MB} MB threshold for apps (if your app is in a games category in Play Console, the threshold is ${DEX_THRESHOLD_GAME_MB} MB and it does not apply yet)`;
+  let mapping = "";
+  if (missingMapping) {
+    mapping =
+      " The bundle has no R8 mapping file, so it was most likely built without R8 or ProGuard and may miss the obfuscation target.";
+  } else if (isAppBundle) {
+    mapping =
+      " The bundle carries an R8 mapping file, so R8 or ProGuard ran; Play Console shows whether each coverage metric reaches 25%.";
+  }
+
+  return {
+    scanner: "size",
+    ruleId: "size-dex-optimization",
+    severity: missingMapping ? "warning" : "info",
+    title: `About ${decimalMb(dexBytes)} MB of DEX code: Google Play optimization requirement may apply`,
+    message:
+      `This file holds about ${decimalMb(dexBytes)} MB of DEX code (uncompressed), ${scope}. ` +
+      `From February 15, 2027, Google Play requires at least 25% coverage across optimization, shrinking and obfuscation for these apps, and may reduce visibility, limit updates or pause new installs for apps that miss it.${mapping}`,
+    suggestion:
+      "Enable R8 for release builds (isMinifyEnabled = true, with isShrinkResources), keep the mapping file in the bundle, and check DEX size and optimization percentages for each uploaded bundle in Play Console's app bundle explorer.",
+    policyUrl: DEX_REQUIREMENT_URL,
+  };
+}
 
 function detectCategory(path: string): string {
   const lower = path.toLowerCase();
