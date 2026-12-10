@@ -426,7 +426,7 @@ gpc grants create user@example.com --developer-id <id> --package com.example.app
 ```
 
 Developer-level permissions for --role (Google's DeveloperLevelPermission, sent as given): CAN_SEE_ALL_APPS, CAN_VIEW_FINANCIAL_DATA_GLOBAL, CAN_MANAGE_PERMISSIONS_GLOBAL, CAN_EDIT_GAMES_GLOBAL, CAN_PUBLISH_GAMES_GLOBAL, CAN_REPLY_TO_REVIEWS_GLOBAL, CAN_MANAGE_PUBLIC_APKS_GLOBAL, CAN_MANAGE_TRACK_APKS_GLOBAL, CAN_MANAGE_TRACK_USERS_GLOBAL, CAN_MANAGE_PUBLIC_LISTING_GLOBAL, CAN_MANAGE_DRAFT_APPS_GLOBAL, CAN_CREATE_MANAGED_PLAY_APPS_GLOBAL, CAN_CHANGE_MANAGED_PLAY_SETTING_GLOBAL, CAN_MANAGE_ORDERS_GLOBAL, CAN_MANAGE_APP_CONTENT_GLOBAL, CAN_VIEW_NON_FINANCIAL_DATA_GLOBAL, CAN_VIEW_APP_QUALITY_GLOBAL, CAN_MANAGE_DEEPLINKS_GLOBAL, CAN_VIEW_CONNECTED_APPS_GLOBAL, CAN_EDIT_CONNECTED_APPS_GLOBAL. Deprecated by Google: CAN_SEE_ALL_APPS (use CAN_VIEW_NON_FINANCIAL_DATA_GLOBAL), CAN_CHANGE_MANAGED_PLAY_SETTING_GLOBAL. There is no ADMIN value.
-App-level permissions for --grant and grants --permissions: the same names without _GLOBAL (CAN_ACCESS_APP, CAN_VIEW_FINANCIAL_DATA, CAN_REPLY_TO_REVIEWS, CAN_MANAGE_TRACK_APKS, ...), minus CAN_SEE_ALL_APPS, the games, the Managed Play and the connected-apps ones.
+App-level permissions for --grant and grants --permissions: the same names without _GLOBAL (CAN_VIEW_NON_FINANCIAL_DATA, CAN_VIEW_FINANCIAL_DATA, CAN_REPLY_TO_REVIEWS, CAN_MANAGE_TRACK_APKS, ...), minus CAN_SEE_ALL_APPS, the games, the Managed Play and the connected-apps ones. Deprecated by Google: CAN_ACCESS_APP (grant a narrower permission, or CAN_VIEW_NON_FINANCIAL_DATA for read-only access).
 
 ---
 

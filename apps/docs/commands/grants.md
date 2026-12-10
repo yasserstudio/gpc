@@ -38,7 +38,6 @@ gpc grants create user@example.com \
 
 **Available permissions** (Google's `AppLevelPermission` values, sent as given):
 
-- `CAN_ACCESS_APP`
 - `CAN_VIEW_FINANCIAL_DATA`
 - `CAN_MANAGE_PERMISSIONS`
 - `CAN_REPLY_TO_REVIEWS`
@@ -52,6 +51,7 @@ gpc grants create user@example.com \
 - `CAN_VIEW_NON_FINANCIAL_DATA`
 - `CAN_VIEW_APP_QUALITY`
 - `CAN_MANAGE_DEEPLINKS`
+- `CAN_ACCESS_APP` (deprecated by Google: grant a narrower permission, or `CAN_VIEW_NON_FINANCIAL_DATA` for read-only access)
 
 ### `grants update <email>`
 
