@@ -189,7 +189,7 @@ A new delayed charging optimization lets low-risk users keep access while paymen
 
 In table output, a subscription with per-user retention offers targeted at it shows a `targetedOffers` row, for example `retention-peruser-30off (activated 2026-12-03T15:04:05Z)`. JSON output keeps Google's `lineItems[].developerTargetedOffers` as returned.
 
-A subscription with a plan transition (for example after the subscriber accepted a retention offer) shows a `planTransition` row with the state, the target offer (or base plan) and the expected time, for example `IN_PROGRESS retention-50off-2m at 2026-12-15T10:00:00Z`. The expected time can move later if the renewal shifts (pause, account hold). JSON output keeps `lineItems[].autoRenewingPlan.planTransitionDetails` as returned.
+A subscription with a plan transition (for example after the subscriber accepted a retention offer, or on a student plan with a transition target) shows a `planTransition` row with the state, the target offer (or base plan) and the expected time, for example `IN_PROGRESS retention-50off-2m at 2026-12-15T10:00:00Z`. A base plan with a transition target reports that target even before anything is scheduled; the row then shows `-` as the state, for example `- standard-monthly`, meaning no transition is scheduled. The expected time can move later if the renewal shifts (pause, account hold). JSON output keeps `lineItems[].autoRenewingPlan.planTransitionDetails` as returned.
 
 ---
 
@@ -636,7 +636,9 @@ If the subscription changed in between, Google rejects the request and the comma
 
 ## `purchases subscription cancel-transition`
 
-Cancel a plan change that has not taken effect yet: a scheduled move to another base plan. The subscriber stays on the current plan. Google added this method in API revision 20261119 and documents no error responses for it yet, so the command is marked experimental.
+Cancel a plan change that has not taken effect yet: a scheduled move to another base plan. The subscriber stays on the current plan. Google [documents the method](https://developer.android.com/google/play/billing/subscription-transition-plans) since December 8, 2026, but not its error responses, and GPC has not recorded real ones yet, so the command stays marked experimental.
+
+Only a tentative transition can be cancelled; a definite one cannot. Cancel before Google Play creates the renewal order for the transition, typically 24 to 48 hours before the expected transition time (up to 5 days in some regions).
 
 ### Synopsis
 
@@ -662,7 +664,7 @@ gpc purchases subscription cancel-transition "purchase-token-abc" \
   --yes
 ```
 
-To schedule a plan change, `@gpc-cli/api` exposes `schedulePlanTransition`. There is no CLI command for it. The request does not name the plan to move to: Google uses the transition target set on the base plan (`transitionTargetConfig`).
+To schedule a plan change, `@gpc-cli/api` exposes `schedulePlanTransition`. There is no CLI command for it. The request does not name the plan to move to: Google uses the transition target set on the base plan (`transitionTargetConfig`). It sets `earliestTransitionEffectiveTime` (Google requires 30 to 397 days ahead; the transition happens at the first renewal on or after it) and exactly one of `tentativeTransition: {}` (can be cancelled) or `definiteTransition: {}` (cannot). A purchase can have one transition at a time and transitions once in its lifetime.
 
 ---
 
