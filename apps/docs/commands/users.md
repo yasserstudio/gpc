@@ -142,9 +142,9 @@ gpc users invite <email> [options]
 | `--role`         |       | `string[]` |         | Developer-level permissions (space-separated)          |
 | `--grant`        |       | `string[]` |         | Per-app grants (format: `com.example.app:PERM1,PERM2`) |
 
-Developer-level permissions are Google's `DeveloperLevelPermission` values, sent as given: `CAN_SEE_ALL_APPS`, `CAN_VIEW_FINANCIAL_DATA_GLOBAL`, `CAN_MANAGE_PERMISSIONS_GLOBAL`, `CAN_EDIT_GAMES_GLOBAL`, `CAN_PUBLISH_GAMES_GLOBAL`, `CAN_REPLY_TO_REVIEWS_GLOBAL`, `CAN_MANAGE_PUBLIC_APKS_GLOBAL`, `CAN_MANAGE_TRACK_APKS_GLOBAL`, `CAN_MANAGE_TRACK_USERS_GLOBAL`, `CAN_MANAGE_PUBLIC_LISTING_GLOBAL`, `CAN_MANAGE_DRAFT_APPS_GLOBAL`, `CAN_CREATE_MANAGED_PLAY_APPS_GLOBAL`, `CAN_CHANGE_MANAGED_PLAY_SETTING_GLOBAL`, `CAN_MANAGE_ORDERS_GLOBAL`, `CAN_MANAGE_APP_CONTENT_GLOBAL`, `CAN_VIEW_NON_FINANCIAL_DATA_GLOBAL`, `CAN_VIEW_APP_QUALITY_GLOBAL`, `CAN_MANAGE_DEEPLINKS_GLOBAL`. There is no `ADMIN` value: an admin is a user with the permissions they need.
+Developer-level permissions are Google's `DeveloperLevelPermission` values, sent as given: `CAN_SEE_ALL_APPS`, `CAN_VIEW_FINANCIAL_DATA_GLOBAL`, `CAN_MANAGE_PERMISSIONS_GLOBAL`, `CAN_EDIT_GAMES_GLOBAL`, `CAN_PUBLISH_GAMES_GLOBAL`, `CAN_REPLY_TO_REVIEWS_GLOBAL`, `CAN_MANAGE_PUBLIC_APKS_GLOBAL`, `CAN_MANAGE_TRACK_APKS_GLOBAL`, `CAN_MANAGE_TRACK_USERS_GLOBAL`, `CAN_MANAGE_PUBLIC_LISTING_GLOBAL`, `CAN_MANAGE_DRAFT_APPS_GLOBAL`, `CAN_CREATE_MANAGED_PLAY_APPS_GLOBAL`, `CAN_CHANGE_MANAGED_PLAY_SETTING_GLOBAL`, `CAN_MANAGE_ORDERS_GLOBAL`, `CAN_MANAGE_APP_CONTENT_GLOBAL`, `CAN_VIEW_NON_FINANCIAL_DATA_GLOBAL`, `CAN_VIEW_APP_QUALITY_GLOBAL`, `CAN_MANAGE_DEEPLINKS_GLOBAL`, `CAN_VIEW_CONNECTED_APPS_GLOBAL`, `CAN_EDIT_CONNECTED_APPS_GLOBAL`. Google marks `CAN_SEE_ALL_APPS` (use `CAN_VIEW_NON_FINANCIAL_DATA_GLOBAL`) and `CAN_CHANGE_MANAGED_PLAY_SETTING_GLOBAL` as deprecated. There is no `ADMIN` value: an admin is a user with the permissions they need.
 
-Per-app grants (`--grant`) use the app-level names, the same names without `_GLOBAL` (for example `CAN_ACCESS_APP`, `CAN_REPLY_TO_REVIEWS`, `CAN_MANAGE_PUBLIC_LISTING`).
+Per-app grants (`--grant`) use the app-level names, the same names without `_GLOBAL`, minus the account-only ones (see all apps, games, Managed Play, connected apps), for example `CAN_ACCESS_APP`, `CAN_REPLY_TO_REVIEWS`, `CAN_MANAGE_PUBLIC_LISTING`.
 
 ### Example
 
@@ -153,7 +153,7 @@ Invite with developer-level roles:
 ```bash
 gpc users invite user@example.com \
   --developer-id 1234567890 \
-  --role CAN_SEE_ALL_APPS CAN_VIEW_FINANCIAL_DATA_GLOBAL
+  --role CAN_VIEW_NON_FINANCIAL_DATA_GLOBAL CAN_VIEW_FINANCIAL_DATA_GLOBAL
 ```
 
 Invite with per-app grants:
@@ -179,7 +179,7 @@ Preview without sending:
 ```bash
 gpc users invite user@example.com \
   --developer-id 1234567890 \
-  --role CAN_SEE_ALL_APPS \
+  --role CAN_VIEW_NON_FINANCIAL_DATA_GLOBAL \
   --dry-run
 ```
 
