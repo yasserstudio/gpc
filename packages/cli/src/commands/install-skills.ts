@@ -70,7 +70,7 @@ export function registerInstallSkillsCommand(program: Command): void {
         if (json) console.log(formatOutput(plan, "json"));
         else
           console.log(
-            `[dry-run] Would install ${plan.skills === "all" ? "all skills" : opts.skill!.join(", ")} from ${label} into ${targets.join(" and ")}. Nothing fetched or written.`,
+            `[dry-run] Would install ${opts.skill ? opts.skill.join(", ") : "all skills"} from ${label} into ${targets.join(" and ")}. Nothing fetched or written.`,
           );
         return;
       }

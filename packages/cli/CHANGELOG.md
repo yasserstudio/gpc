@@ -1,5 +1,35 @@
 # @gpc-cli/cli
 
+## 1.3.0
+
+### Minor Changes
+
+- e721415: Google Play's adaptive quality requirements (announced November 18, 2026). `gpc verify checklist` gains two dated items: Tier 3 adaptive quality on foldables from April 2027 (games on large screens and foldables from August 2027), and 3 foldable screenshots alongside the 2 phone screenshots from April 2027 (games: 3 foldable plus 1 phone). New `targetSdk-api37-upcoming` preflight finding (info) when an AAB targets an API level below 37: new apps and updates must target API 37 from August 2027.
+- a6ca537: `gpc install-skills` now installs the agent skills from one reviewed gpc-skills commit pinned in each GPC version, instead of running `npx skills add` on the latest code. It fetches that commit with `git`, checks the fetched commit matches, copies the `gpc-*` folders into `.agents/skills/` and `.claude/skills/` (`--global` for the home folder), and prints the commit. No npm package runs during the install, and `git` must be on PATH. New `--skill <names...>` installs a subset, `--ref <sha>` picks another commit, and `--output json` reports what was installed and where. Changed: the interactive agent picker of the `skills` CLI is gone, a custom `--repo` now requires `--ref` with a full commit sha, and `--list` lists the skills in the pinned commit. `gpc skills check` also scans `.claude/skills` in the project and `.agents/skills` in the home folder, and suggests `gpc install-skills`. These flag changes ship in a minor release under the stability policy's security rule (an unsafe default is fixed in the next release): installing whatever code was latest at install time was that unsafe default. `--all` used to mean "every agent, no prompts" and now means "every skill, no prompt". The root `--dry-run` now shows the plan without fetching or writing. A missing repository or commit is `SKILLS_COMMIT_NOT_FOUND` (exit 2). The documented `GPC_SKILLS_REPO` environment variable never existed and was removed from the docs.
+- ebb885c: New experimental `gpc purchases subscription schedule-transition` moves a subscriber to the base plan's transition target at a renewal, for example from a student plan to the standard plan. `--mode tentative|definite` is required (a definite transition can never be cancelled), and the time is `--effective-after <rfc3339>` or `--in-days <n>`, 30 to 397 days ahead. GPC reads the purchase first and stops if the base plan has no transition target or a transition is already scheduled or completed (new `TRANSITION_*` error codes); non-interactive runs need `--yes`. `subscription get` shows the transition in `planTransition`, `transitionAt` and `transitionPrice` rows, including a target that is not scheduled yet. New guide: Plan transitions. Not yet run against a real transition-enabled purchase.
+- 7438390: New `size-dex-optimization` preflight finding. An app with more than 10 MB of DEX code is reminded that from February 15, 2027 Google Play requires at least 25% coverage across optimization, shrinking and obfuscation (games: above 50 MB). It is a warning when the bundle has no R8 mapping file, which means it was very likely built without R8, and info otherwise.
+- 3a1878e: Preflight reports `large-screen-restrictions-ignored` (info) for activities with a locked `screenOrientation`, `resizeableActivity="false"` (activity or application), `minAspectRatio` or `maxAspectRatio`. Android 16 and later ignore these on displays 600dp and wider, and at API 37 (required by Google Play from August 2027) the `PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY` opt-out has no effect. The finding names each affected activity, including library activities, and skips games. The manifest parser's resource-id fallback table was corrected against the Android SDK (several ids pointed at the wrong attributes); attribute names are read first, so existing results do not change.
+- 8b7cddf: New `policy-manage-contacts-declaration` preflight advisory (info). An app that requests `MANAGE_CONTACTS` is reminded that from August 25, 2027 Google Play requires a Play Console declaration for it, and allows it only when the system contact pickers and contact intents cannot serve the app's core functionality.
+- d4ef4a3: `gpc publish --copy-notes-from <track>` reuses the release notes of the latest release on another track, in every language, the same way `gpc releases upload --copy-notes-from` does (GH #123). It cannot be combined with `--notes`, `--notes-dir` or `--notes-from-git` (exit 2), and the copied notes go through the same pre-upload checks. Core `publish` takes already-resolved notes in a new `releaseNotes` option.
+- 30646dd: `gpc verify checklist` gains a dated `trader-status-declared` item: Google Play requires every developer to declare trader or non-trader status in Play Console by February 1, 2027, because Play becomes an online marketplace in the EEA and the UK on March 1, 2027. There is no Play API for the declaration, so the item is a reminder with Google's help link. Core exports `TRADER_STATUS` with the dates.
+
+### Patch Changes
+
+- 13cd44e: `gpc verify checklist` dates the memory and DEX requirements to February 15, 2027 (Google's December 9, 2026 update), with the DEX scope (apps with more than 10 MB of DEX code, games more than 50 MB) and the new enforcement actions (update limits, paused new installs). The plan transitions guide states the January 27, 2027 disclosure deadline for subscriptions with eligibility-based discounts.
+- b953c25: `tracks update --file` no longer sends `userFraction: 1` to Google (rejected with a 400): a fraction of 1 is sent as a full `completed` release, a staged fraction with no status defaults to `inProgress`, and a numeric-string fraction is read as a number, and a conflicting status, an invalid fraction or missing versionCodes fails before any edit is opened (`RELEASE_STATUS_CONFLICT` / `RELEASE_INVALID_FRACTION` / `TRACK_MISSING_VERSION_CODES`, exit 2) with a suggestion that names the JSON fields. Same rules as `releases upload --rollout` (GH #129).
+- Updated dependencies [e721415]
+- Updated dependencies [17b8e04]
+- Updated dependencies [13cd44e]
+- Updated dependencies [ebb885c]
+- Updated dependencies [7438390]
+- Updated dependencies [3a1878e]
+- Updated dependencies [8b7cddf]
+- Updated dependencies [d4ef4a3]
+- Updated dependencies [b953c25]
+- Updated dependencies [30646dd]
+  - @gpc-cli/core@0.13.0
+  - @gpc-cli/api@1.3.1
+
 ## 1.2.1
 
 ### Patch Changes

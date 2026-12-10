@@ -11,7 +11,24 @@ head:
 
 All notable user-facing changes to GPC are documented here. For full release details, see the [GitHub Releases](https://github.com/yasserstudio/gpc/releases) page.
 
-## v1.2.1 <Badge type="tip" text="latest" />
+## v1.3.0 <Badge type="tip" text="latest" />
+
+A minor release: plan transitions for student plans, four new preflight checks for Google Play's 2027 requirements, three dated readiness items, `gpc publish --copy-notes-from`, and agent skills installed from a pinned, reviewed commit.
+
+- feat: `gpc purchases subscription schedule-transition <token>` moves a subscriber to the base plan's transition target at a renewal, for example from a student plan to the standard plan. `--mode tentative|definite` is required (a definite transition can never be cancelled) and the time is `--effective-after <rfc3339>` or `--in-days <n>`, 30 to 397 days ahead. GPC reads the purchase first and stops if the base plan has no transition target or a transition is already scheduled or completed (`TRANSITION_*` error codes). Non-interactive runs need `--yes`. `subscription get` shows the transition. Experimental: not yet run against a real transition-enabled purchase. New [Plan transitions guide](https://yasserstudio.github.io/gpc/guide/plan-transitions).
+- feat: `gpc publish --copy-notes-from <track>` reuses the release notes of the latest release on another track, in every language, like `releases upload --copy-notes-from` (GH #123).
+- feat: preflight `size-dex-optimization`. An app with more than 10 MB of DEX code is reminded of Google Play's February 15, 2027 optimization requirement (games: above 50 MB). It is a warning when the bundle has no R8 mapping file, info otherwise.
+- feat: preflight `large-screen-restrictions-ignored` (info) names each activity whose orientation lock, `resizeableActivity="false"` or aspect ratio limit Android 16 and later ignore on large screens. At API 37 the opt-out stops working. Games are skipped.
+- feat: preflight `targetSdk-api37-upcoming` (info): new apps and updates must target API 37 from August 2027.
+- feat: preflight `policy-manage-contacts-declaration` (info) for apps that request `MANAGE_CONTACTS`, which needs a Play Console declaration from August 25, 2027.
+- feat: `gpc verify checklist` has 14 items. New: the February 1, 2027 trader status declaration (Play becomes an online marketplace in the EEA and the UK on March 1, 2027), adaptive quality Tier 3 on foldables and 3 foldable screenshots (April 2027). The memory and DEX requirements are dated February 15, 2027.
+- feat: `gpc install-skills` installs the agent skills from one gpc-skills commit pinned in each GPC version, fetched with `git` and checked before anything is written. No npm package runs during the install. New `--skill`, `--ref` and `--output json`; a custom `--repo` needs `--ref <full sha>`; `--all` now means every skill. This changes flags under the stability policy's unsafe-default rule: installing whatever code was latest at install time was the unsafe default. `git` must be on PATH.
+- fix: `gpc tracks update --file` sends `"userFraction": 1` as a full release instead of passing it to Google, which rejected it. A conflicting status, an invalid fraction or missing versionCodes fails before any edit is opened (`RELEASE_STATUS_CONFLICT`, `RELEASE_INVALID_FRACTION`, `TRACK_MISSING_VERSION_CODES`, exit 2).
+- docs: `gpc users` and `gpc grants` list Google's connected-apps permissions (`CAN_VIEW_CONNECTED_APPS_GLOBAL`, `CAN_EDIT_CONNECTED_APPS_GLOBAL`) and stop leading with the deprecated `CAN_SEE_ALL_APPS` and `CAN_ACCESS_APP`. External transactions need the Manage orders and subscriptions permission. New [Play API Quirks](https://yasserstudio.github.io/gpc/reference/play-api-quirks) page.
+
+**Tests:** 3,378 (+155).
+
+## v1.2.1
 
 A patch release: `--rollout 100` works, and developer verification dates follow Google's global rollout.
 

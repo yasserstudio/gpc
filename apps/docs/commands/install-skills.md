@@ -89,8 +89,8 @@ gpc install-skills --yes --output json
 ```json
 {
   "repo": "yasserstudio/gpc-skills",
-  "ref": "a48d2188fd84ca51190159b1d91da0dbc95bffc3",
-  "version": "v1.37.1",
+  "ref": "1624656921ddf60ee3e9bb2882fd30d353bdb2b5",
+  "version": "v1.38.0",
   "installed": ["gpc-android-cli-interop", "gpc-ci-integration", "..."],
   "targets": ["/path/to/project/.agents/skills", "/path/to/project/.claude/skills"],
   "keptLinks": []

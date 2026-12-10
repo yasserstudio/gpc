@@ -1,6 +1,6 @@
 {
   "name": "@gpc-cli/cli",
-  "version": "1.2.1",
+  "version": "1.3.0",
   "description": "GPC — Google Play Console CLI. 238 API endpoints including Managed Google Play. Upload AABs, manage releases, monitor vitals, publish private enterprise apps. Fastlane alternative for Android.",
   "type": "module",
   "bin": {

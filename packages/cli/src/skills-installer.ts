@@ -20,8 +20,8 @@ export const GPC_SKILLS_REPO = "yasserstudio/gpc-skills";
  * Move it with every gpc-skills release (full sha, never a branch or tag).
  */
 export const GPC_SKILLS_PIN = {
-  ref: "a48d2188fd84ca51190159b1d91da0dbc95bffc3",
-  version: "v1.37.1",
+  ref: "1624656921ddf60ee3e9bb2882fd30d353bdb2b5",
+  version: "v1.38.0",
 } as const;
 
 const FULL_SHA = /^[0-9a-f]{40}$/;

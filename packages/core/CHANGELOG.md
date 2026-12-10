@@ -1,5 +1,25 @@
 # @gpc-cli/core
 
+## 0.13.0
+
+### Minor Changes
+
+- e721415: Google Play's adaptive quality requirements (announced November 18, 2026). `gpc verify checklist` gains two dated items: Tier 3 adaptive quality on foldables from April 2027 (games on large screens and foldables from August 2027), and 3 foldable screenshots alongside the 2 phone screenshots from April 2027 (games: 3 foldable plus 1 phone). New `targetSdk-api37-upcoming` preflight finding (info) when an AAB targets an API level below 37: new apps and updates must target API 37 from August 2027.
+- ebb885c: New experimental `gpc purchases subscription schedule-transition` moves a subscriber to the base plan's transition target at a renewal, for example from a student plan to the standard plan. `--mode tentative|definite` is required (a definite transition can never be cancelled), and the time is `--effective-after <rfc3339>` or `--in-days <n>`, 30 to 397 days ahead. GPC reads the purchase first and stops if the base plan has no transition target or a transition is already scheduled or completed (new `TRANSITION_*` error codes); non-interactive runs need `--yes`. `subscription get` shows the transition in `planTransition`, `transitionAt` and `transitionPrice` rows, including a target that is not scheduled yet. New guide: Plan transitions. Not yet run against a real transition-enabled purchase.
+- 7438390: New `size-dex-optimization` preflight finding. An app with more than 10 MB of DEX code is reminded that from February 15, 2027 Google Play requires at least 25% coverage across optimization, shrinking and obfuscation (games: above 50 MB). It is a warning when the bundle has no R8 mapping file, which means it was very likely built without R8, and info otherwise.
+- 3a1878e: Preflight reports `large-screen-restrictions-ignored` (info) for activities with a locked `screenOrientation`, `resizeableActivity="false"` (activity or application), `minAspectRatio` or `maxAspectRatio`. Android 16 and later ignore these on displays 600dp and wider, and at API 37 (required by Google Play from August 2027) the `PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY` opt-out has no effect. The finding names each affected activity, including library activities, and skips games. The manifest parser's resource-id fallback table was corrected against the Android SDK (several ids pointed at the wrong attributes); attribute names are read first, so existing results do not change.
+- 8b7cddf: New `policy-manage-contacts-declaration` preflight advisory (info). An app that requests `MANAGE_CONTACTS` is reminded that from August 25, 2027 Google Play requires a Play Console declaration for it, and allows it only when the system contact pickers and contact intents cannot serve the app's core functionality.
+- d4ef4a3: `gpc publish --copy-notes-from <track>` reuses the release notes of the latest release on another track, in every language, the same way `gpc releases upload --copy-notes-from` does (GH #123). It cannot be combined with `--notes`, `--notes-dir` or `--notes-from-git` (exit 2), and the copied notes go through the same pre-upload checks. Core `publish` takes already-resolved notes in a new `releaseNotes` option.
+- 30646dd: `gpc verify checklist` gains a dated `trader-status-declared` item: Google Play requires every developer to declare trader or non-trader status in Play Console by February 1, 2027, because Play becomes an online marketplace in the EEA and the UK on March 1, 2027. There is no Play API for the declaration, so the item is a reminder with Google's help link. Core exports `TRADER_STATUS` with the dates.
+
+### Patch Changes
+
+- 13cd44e: `gpc verify checklist` dates the memory and DEX requirements to February 15, 2027 (Google's December 9, 2026 update), with the DEX scope (apps with more than 10 MB of DEX code, games more than 50 MB) and the new enforcement actions (update limits, paused new installs). The plan transitions guide states the January 27, 2027 disclosure deadline for subscriptions with eligibility-based discounts.
+- b953c25: `tracks update --file` no longer sends `userFraction: 1` to Google (rejected with a 400): a fraction of 1 is sent as a full `completed` release, a staged fraction with no status defaults to `inProgress`, and a numeric-string fraction is read as a number, and a conflicting status, an invalid fraction or missing versionCodes fails before any edit is opened (`RELEASE_STATUS_CONFLICT` / `RELEASE_INVALID_FRACTION` / `TRACK_MISSING_VERSION_CODES`, exit 2) with a suggestion that names the JSON fields. Same rules as `releases upload --rollout` (GH #129).
+- Updated dependencies [17b8e04]
+- Updated dependencies [ebb885c]
+  - @gpc-cli/api@1.3.1
+
 ## 0.12.1
 
 ### Patch Changes
