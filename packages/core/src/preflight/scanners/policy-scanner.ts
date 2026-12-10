@@ -161,6 +161,24 @@ export const policyScanner: PreflightScanner = {
       });
     }
 
+    // Play Console declaration for MANAGE_CONTACTS, the special app access
+    // permission for full contact management (Android 17 QPR2; policy announced
+    // Oct 29, 2026, effective Aug 25, 2027). Google names no target SDK condition,
+    // so any target is flagged. Info only, like the local network advisory.
+    if (perms.has("android.permission.MANAGE_CONTACTS")) {
+      findings.push({
+        scanner: "policy",
+        ruleId: "policy-manage-contacts-declaration",
+        severity: "info",
+        title: "MANAGE_CONTACTS requires a Play Console declaration",
+        message:
+          "This app requests MANAGE_CONTACTS. From August 25, 2027, Google Play reserves this permission for apps whose core functionality relies on programmatic or bulk contact management that the system contact pickers and contact intents cannot provide, and requires a Play Console declaration to use it. The declaration is stored in Play Console, so it cannot be verified from the AAB.",
+        suggestion:
+          "If adding or editing single contacts through the system contact intents (Intent.ACTION_INSERT / ACTION_EDIT) or picking them with the Android Contact Picker covers your use case, use those and drop MANAGE_CONTACTS. Otherwise submit the manage contacts declaration in Play Console, explaining why they are not sufficient.",
+        policyUrl: "https://support.google.com/googleplay/android-developer/answer/16935362",
+      });
+    }
+
     // Google Play Billing Library version against Google's deadlines, rated on
     // the scan date (docs/adr/0001).
     findings.push(...billingLibraryFindings(manifest, new Date()));

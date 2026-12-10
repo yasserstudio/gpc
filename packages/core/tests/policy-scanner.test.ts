@@ -143,6 +143,50 @@ describe("policyScanner", () => {
     });
   });
 
+  // Google Play policy announced Oct 29, 2026, effective Aug 25, 2027: MANAGE_CONTACTS
+  // (special app access, Android 17 QPR2) needs a Play Console declaration. Google's
+  // deadlines page names no target SDK condition, so any target is flagged.
+  describe("Manage contacts permission declaration advisory", () => {
+    const MANAGE_CONTACTS = "android.permission.MANAGE_CONTACTS";
+    const RULE = "policy-manage-contacts-declaration";
+
+    it("flags MANAGE_CONTACTS as an info advisory with the deadline", async () => {
+      const findings = await policyScanner.scan(
+        makeCtx(makeManifest({ targetSdk: 36, permissions: [MANAGE_CONTACTS] })),
+      );
+
+      const f = findings.find((x) => x.ruleId === RULE);
+      expect(f).toBeDefined();
+      expect(f!.severity).toBe("info");
+      expect(f!.scanner).toBe("policy");
+      expect(f!.message).toContain("MANAGE_CONTACTS");
+      expect(f!.message).toContain("August 25, 2027");
+      expect(f!.suggestion).toContain("contact intents");
+      expect(f!.policyUrl).toContain("support.google.com/googleplay/android-developer");
+    });
+
+    it("flags it whatever the target SDK", async () => {
+      for (const targetSdk of [34, 37, 38]) {
+        const findings = await policyScanner.scan(
+          makeCtx(makeManifest({ targetSdk, permissions: [MANAGE_CONTACTS] })),
+        );
+        expect(findings.find((x) => x.ruleId === RULE)).toBeDefined();
+      }
+    });
+
+    it("stays silent for READ_CONTACTS / WRITE_CONTACTS alone", async () => {
+      const findings = await policyScanner.scan(
+        makeCtx(
+          makeManifest({
+            targetSdk: 37,
+            permissions: ["android.permission.READ_CONTACTS", "android.permission.WRITE_CONTACTS"],
+          }),
+        ),
+      );
+      expect(findings.find((x) => x.ruleId === RULE)).toBeUndefined();
+    });
+  });
+
   it("always emits the developer-verification advisory (info, cites date + markets)", async () => {
     // present even alongside other findings; never fails a run
     const findings = await policyScanner.scan(
