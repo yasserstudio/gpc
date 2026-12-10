@@ -289,6 +289,8 @@ function getPageDescription(page: PageData): string {
       "Complete Google Play Developer API coverage map. 238 endpoints across Android Publisher v3, Play Developer Reporting, and Play Custom App Publishing.",
     "reference/deprecations.md":
       "Deprecated Google Play API endpoints and GPC commands. Migration timelines and replacement commands.",
+    "reference/play-api-quirks.md":
+      "Where the Google Play Developer API differs from its docs: wrong response shapes, case-sensitive routes, hidden pagination limits, misleading 403s, and how GPC handles each.",
     "reference/rate-limits.md":
       "Google Play API rate limits, GPC's 6-bucket rate limiter, quota monitoring, and best practices for staying within limits.",
     // Advanced
@@ -1104,6 +1106,7 @@ ${items}
           { text: "Versioning and Stability", link: "/reference/stability" },
           { text: "API Coverage Map", link: "/reference/api-coverage" },
           { text: "Rate Limits", link: "/reference/rate-limits" },
+          { text: "Play API Quirks", link: "/reference/play-api-quirks" },
           { text: "Changelog", link: "/reference/changelog" },
           { text: "Deprecations", link: "/reference/deprecations" },
           { text: "Error Codes", link: "/advanced/error-codes" },
@@ -1348,6 +1351,7 @@ ${items}
             { text: "API Coverage Map", link: "/reference/api-coverage" },
             { text: "API Deprecations", link: "/reference/deprecations" },
             { text: "Rate Limits", link: "/reference/rate-limits" },
+            { text: "Play API Quirks", link: "/reference/play-api-quirks" },
             { text: "Changelog", link: "/reference/changelog" },
           ],
         },
