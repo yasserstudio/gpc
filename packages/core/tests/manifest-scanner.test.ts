@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { manifestScanner } from "../src/preflight/scanners/manifest-scanner";
-import type { PreflightContext, ParsedManifest } from "../src/preflight/types";
+import type { ManifestComponent, PreflightContext, ParsedManifest } from "../src/preflight/types";
 import { DEFAULT_PREFLIGHT_CONFIG } from "../src/preflight/types";
 
 function makeManifest(overrides: Partial<ParsedManifest> = {}): ParsedManifest {
@@ -64,6 +64,126 @@ describe("manifestScanner", () => {
       makeCtx(makeManifest({ targetSdk: 37 }), { targetSdkMinimum: 37 }),
     );
     expect(findings).toEqual([]);
+  });
+
+  describe("large-screen-restrictions-ignored", () => {
+    const RULE = "large-screen-restrictions-ignored";
+    const act = (name: string, extra: Partial<ManifestComponent> = {}): ManifestComponent => ({
+      name,
+      hasIntentFilter: false,
+      ...extra,
+    });
+    async function ruleFindings(overrides: Partial<ParsedManifest>) {
+      const findings = await manifestScanner.scan(makeCtx(makeManifest(overrides)));
+      return findings.filter((f) => f.ruleId === RULE);
+    }
+
+    it("flags an activity locked to portrait, naming it and what it sets", async () => {
+      const [f, ...rest] = await ruleFindings({
+        activities: [act(".MainActivity"), act(".CropActivity", { screenOrientation: "portrait" })],
+      });
+      expect(rest).toEqual([]);
+      expect(f!.severity).toBe("info");
+      expect(f!.message).toContain(".CropActivity (screenOrientation=portrait)");
+      expect(f!.message).not.toContain(".MainActivity");
+      expect(f!.message).toContain("600dp");
+      expect(f!.policyUrl).toContain("ff-restrictions-ignored");
+    });
+
+    it("counts resizeableActivity=false and aspect ratio limits", async () => {
+      const [f] = await ruleFindings({
+        activities: [
+          act(".Fixed", { resizeableActivity: false }),
+          act(".Wide", { maxAspectRatio: 2.1 }),
+          act(".Narrow", { minAspectRatio: 1.33 }),
+          act(".Free", { resizeableActivity: true }),
+        ],
+      });
+      expect(f!.message).toContain(".Fixed (resizeableActivity=false)");
+      expect(f!.message).toContain(".Wide (maxAspectRatio=2.1)");
+      expect(f!.message).toContain(".Narrow (minAspectRatio=1.33)");
+      expect(f!.message).not.toContain(".Free");
+    });
+
+    it("applies resizeableActivity=false on <application> to activities that do not set it", async () => {
+      const [f] = await ruleFindings({
+        resizeableActivity: false,
+        activities: [act(".Main"), act(".Own", { resizeableActivity: true })],
+      });
+      expect(f!.message).toContain(".Main (resizeableActivity=false, from <application>)");
+      expect(f!.message).not.toContain(".Own");
+    });
+
+    it("ignores orientations Android 17 does not list as restrictions", async () => {
+      const findings = await ruleFindings({
+        activities: ["unspecified", "user", "fullSensor", "fullUser", "behind", "sensor"].map((o) =>
+          act(`.${o}`, { screenOrientation: o }),
+        ),
+      });
+      expect(findings).toEqual([]);
+    });
+
+    it("skips games, which Android exempts by android:appCategory", async () => {
+      const findings = await ruleFindings({
+        appCategory: "game",
+        activities: [act(".GameActivity", { screenOrientation: "landscape" })],
+      });
+      expect(findings).toEqual([]);
+    });
+
+    it("says Android 16 already ignores them when targeting API 36 without the opt-out", async () => {
+      const [f] = await ruleFindings({
+        targetSdk: 36,
+        activities: [act(".A", { screenOrientation: "landscape" })],
+      });
+      expect(f!.message).toContain("API 36");
+      expect(f!.message).not.toContain("PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY");
+    });
+
+    it("warns that the Android 16 opt-out ends at API 37", async () => {
+      const appLevel = await ruleFindings({
+        allowRestrictedResizability: true,
+        activities: [act(".A", { screenOrientation: "portrait" })],
+      });
+      expect(appLevel[0]!.message).toContain("PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY");
+      expect(appLevel[0]!.message).toContain("August 2027");
+      const activityLevel = await ruleFindings({
+        activities: [
+          act(".A", { screenOrientation: "portrait", allowRestrictedResizability: true }),
+        ],
+      });
+      expect(activityLevel[0]!.message).toContain("PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY");
+    });
+
+    it("says the opt-out has no effect when targeting API 37", async () => {
+      const [f] = await ruleFindings({
+        targetSdk: 37,
+        allowRestrictedResizability: true,
+        activities: [act(".A", { screenOrientation: "portrait" })],
+      });
+      expect(f!.message).toContain("API 37");
+      expect(f!.message).toContain("no effect");
+    });
+
+    it("explains the upcoming change when targeting below API 36", async () => {
+      const [f] = await ruleFindings({
+        targetSdk: 35,
+        activities: [act(".A", { screenOrientation: "portrait" })],
+      });
+      expect(f!.message).toContain("Once you target API 36");
+    });
+
+    it("lists at most five activities", async () => {
+      const [f] = await ruleFindings({
+        activities: [1, 2, 3, 4, 5, 6, 7].map((n) =>
+          act(`.A${n}`, { screenOrientation: "portrait" }),
+        ),
+      });
+      expect(f!.message).toContain(".A5");
+      expect(f!.message).not.toContain(".A6");
+      expect(f!.message).toContain("and 2 more");
+      expect(f!.title).toContain("7 activities");
+    });
   });
 
   it("flags targetSdk below minimum as critical", async () => {

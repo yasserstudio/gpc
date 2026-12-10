@@ -1,7 +1,13 @@
 // Named exports only. No default export.
 
 import { ADAPTIVE_QUALITY } from "../../adaptive-quality.js";
-import type { PreflightScanner, PreflightContext, PreflightFinding } from "../types.js";
+import type {
+  ManifestComponent,
+  ParsedManifest,
+  PreflightContext,
+  PreflightFinding,
+  PreflightScanner,
+} from "../types.js";
 
 export const manifestScanner: PreflightScanner = {
   name: "manifest",
@@ -49,6 +55,9 @@ export const manifestScanner: PreflightScanner = {
         policyUrl: ADAPTIVE_QUALITY.appsAnnouncementUrl,
       });
     }
+
+    const restrictions = largeScreenRestrictionsFinding(manifest);
+    if (restrictions) findings.push(restrictions);
 
     // debuggable check
     if (manifest.debuggable) {
@@ -228,3 +237,93 @@ export const manifestScanner: PreflightScanner = {
     return findings;
   },
 };
+
+/**
+ * screenOrientation values Android 16+ ignores on large screens (Android 17
+ * behavior page, ff-restrictions-ignored). Values not listed there, such as
+ * nosensor or locked, are left alone rather than guessed.
+ */
+const IGNORED_ORIENTATIONS = new Set([
+  "portrait",
+  "reversePortrait",
+  "sensorPortrait",
+  "userPortrait",
+  "landscape",
+  "reverseLandscape",
+  "sensorLandscape",
+  "userLandscape",
+]);
+
+const OPT_OUT_PROPERTY = ADAPTIVE_QUALITY.restrictionsOptOutProperty.replace("android.window.", "");
+/** Android 16 introduced the ignored restrictions together with the temporary opt-out. */
+const ANDROID_16_API = 36;
+const MAX_LISTED_ACTIVITIES = 5;
+
+/** What an activity restricts on large screens, e.g. ["screenOrientation=portrait"]. */
+function activityRestrictions(a: ManifestComponent, appResizeable?: boolean): string[] {
+  const found: string[] = [];
+  if (a.screenOrientation && IGNORED_ORIENTATIONS.has(a.screenOrientation)) {
+    found.push(`screenOrientation=${a.screenOrientation}`);
+  }
+  if (a.resizeableActivity === false) found.push("resizeableActivity=false");
+  else if (a.resizeableActivity === undefined && appResizeable === false) {
+    found.push("resizeableActivity=false, from <application>");
+  }
+  if (a.minAspectRatio !== undefined) found.push(`minAspectRatio=${a.minAspectRatio}`);
+  if (a.maxAspectRatio !== undefined) found.push(`maxAspectRatio=${a.maxAspectRatio}`);
+  return found;
+}
+
+/**
+ * Activities whose orientation, resizability or aspect ratio limits Android
+ * ignores on displays 600dp and wider: from API 36 with a temporary opt-out,
+ * from API 37 (required by Google Play from August 2027) without one. Games
+ * are exempt by android:appCategory.
+ */
+function largeScreenRestrictionsFinding(manifest: ParsedManifest): PreflightFinding | undefined {
+  if (manifest.appCategory === "game") return undefined;
+  const restricted = manifest.activities
+    .map((a) => ({
+      activity: a,
+      restrictions: activityRestrictions(a, manifest.resizeableActivity),
+    }))
+    .filter((r) => r.restrictions.length > 0);
+  if (restricted.length === 0) return undefined;
+
+  const listed = restricted
+    .slice(0, MAX_LISTED_ACTIVITIES)
+    .map((r) => `${r.activity.name} (${r.restrictions.join(", ")})`)
+    .join("; ");
+  const more =
+    restricted.length > MAX_LISTED_ACTIVITIES
+      ? ` and ${restricted.length - MAX_LISTED_ACTIVITIES} more`
+      : "";
+  const optedOut =
+    manifest.allowRestrictedResizability === true ||
+    restricted.some((r) => r.activity.allowRestrictedResizability === true);
+  const nextApi = ADAPTIVE_QUALITY.targetApiLevel;
+  const target = manifest.targetSdk;
+
+  let status: string;
+  if (target >= nextApi) {
+    status = `Your app targets API ${target}, so Android ignores them on these screens.`;
+    if (optedOut) status += ` The ${OPT_OUT_PROPERTY} opt-out has no effect at API ${nextApi}.`;
+  } else if (target >= ANDROID_16_API) {
+    status = optedOut
+      ? `Your app targets API ${target} and opts out with ${OPT_OUT_PROPERTY}, which stops working at API ${nextApi}, required by Google Play from ${ADAPTIVE_QUALITY.targetApiLabel}.`
+      : `Your app targets API ${target}, so Android 16 and later already ignore them on these screens.`;
+  } else {
+    status = `Once you target API ${ANDROID_16_API} (Android 16) Android ignores them on these screens, and from API ${nextApi}, required by Google Play from ${ADAPTIVE_QUALITY.targetApiLabel}, there is no opt-out.`;
+  }
+
+  const count = restricted.length;
+  return {
+    scanner: "manifest",
+    ruleId: "large-screen-restrictions-ignored",
+    severity: "info",
+    title: `Large screens ignore the orientation or resizability limits of ${count} ${count === 1 ? "activity" : "activities"}`,
+    message: `On displays whose smallest width is 600dp or more (tablets, unfolded foldables), Android ignores orientation, resizability and aspect ratio limits. Affected: ${listed}${more}. ${status}`,
+    suggestion: `Make these screens work at any size and orientation, then test them on a foldable and a tablet emulator. Activities that come from libraries count too. Google Play's Tier 3 adaptive quality standard applies on foldables from ${ADAPTIVE_QUALITY.appsTier3Label}.`,
+    policyUrl: ADAPTIVE_QUALITY.restrictionsIgnoredUrl,
+  };
+}

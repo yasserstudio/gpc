@@ -1,6 +1,15 @@
 import { describe, it, expect } from "vitest";
 import protobuf from "protobufjs";
+import { readFileSync } from "node:fs";
 import { decodeManifest } from "../src/preflight/manifest-parser";
+
+/** An extra attribute written as-is: raw string value plus an optional compiled item. */
+interface RawAttr {
+  name: string;
+  resourceId: number;
+  value: string;
+  compiled?: object;
+}
 
 /**
  * Build a minimal protobuf-encoded AndroidManifest.xml for testing.
@@ -19,7 +28,15 @@ function buildTestManifest(
     testOnly?: boolean;
     usesCleartextTraffic?: boolean;
     permissions?: string[];
-    activities?: Array<{ name: string; exported?: boolean; hasIntentFilter?: boolean }>;
+    activities?: Array<{
+      name: string;
+      exported?: boolean;
+      hasIntentFilter?: boolean;
+      extraAttrs?: RawAttr[];
+      properties?: Array<{ name: string; value: boolean }>;
+    }>;
+    appExtraAttrs?: RawAttr[];
+    appProperties?: Array<{ name: string; value: boolean }>;
     services?: Array<{ name: string; foregroundServiceType?: string }>;
     includeSourcePositions?: boolean;
     useColorValues?: boolean;
@@ -208,29 +225,49 @@ function buildTestManifest(
   const appAttrs: object[] = [];
   if (opts.debuggable !== undefined) {
     appAttrs.push(
-      attr("debuggable", 0x0101001e, String(opts.debuggable), boolPrim(opts.debuggable)),
+      attr("debuggable", 0x0101000f, String(opts.debuggable), boolPrim(opts.debuggable)),
     );
   }
   if (opts.usesCleartextTraffic !== undefined) {
     appAttrs.push(
       attr(
         "usesCleartextTraffic",
-        0x010103f0,
+        0x010104ec,
         String(opts.usesCleartextTraffic),
         boolPrim(opts.usesCleartextTraffic),
       ),
     );
   }
 
+  for (const a of opts.appExtraAttrs ?? [])
+    appAttrs.push(attr(a.name, a.resourceId, a.value, a.compiled));
+
   const appChildren: object[] = [];
+
+  function propertyElement(p: { name: string; value: boolean }): object {
+    return {
+      element: {
+        name: "property",
+        attribute: [
+          attr("name", 0x01010003, p.name, strItem(p.name)),
+          attr("value", 0x01010024, String(p.value), boolPrim(p.value)),
+        ],
+        child: [],
+      },
+    };
+  }
+  for (const p of opts.appProperties ?? []) appChildren.push(propertyElement(p));
 
   // Activities
   for (const act of opts.activities ?? []) {
     const actAttrs: object[] = [attr("name", 0x01010003, act.name, strItem(act.name))];
     if (act.exported !== undefined) {
-      actAttrs.push(attr("exported", 0x0101002b, String(act.exported), boolPrim(act.exported)));
+      actAttrs.push(attr("exported", 0x01010010, String(act.exported), boolPrim(act.exported)));
     }
+    for (const a of act.extraAttrs ?? [])
+      actAttrs.push(attr(a.name, a.resourceId, a.value, a.compiled));
     const actChildren: object[] = [];
+    for (const p of act.properties ?? []) actChildren.push(propertyElement(p));
     if (act.hasIntentFilter) {
       actChildren.push({
         element: {
@@ -252,7 +289,7 @@ function buildTestManifest(
       svcAttrs.push(
         attr(
           "foregroundServiceType",
-          0x010104d1,
+          0x01010599,
           svc.foregroundServiceType,
           strItem(svc.foregroundServiceType),
         ),
@@ -415,16 +452,194 @@ describe("decodeManifest", () => {
     expect(m.versionName).toBe("1.5.0");
   });
 
-  it("parses versionCode with legacy resource ID (0x0101000f)", () => {
+  // Real AAB manifests keep attribute names (checked on two real AABs); the unnamed
+  // cases below exercise only the resource-ID fallback, with the SDK's real ids.
+  it("resolves an unnamed attribute by its real framework resource ID", () => {
+    // 0x0101000f is android:debuggable (aapt2 dump resources, android.jar platform 37).
     const buf = buildTestManifest({
-      versionCode: 42,
-      versionCodeResourceId: 0x0101000f,
-      versionName: "2.0",
-      versionNameResourceId: 0x01010010,
+      appExtraAttrs: [
+        { name: "", resourceId: 0x0101000f, value: "", compiled: { prim: { booleanValue: true } } },
+      ],
     });
-    const m = decodeManifest(buf);
-    expect(m.versionCode).toBe(42);
-    expect(m.versionName).toBe("2.0");
+    expect(decodeManifest(buf).debuggable).toBe(true);
+  });
+
+  it("does not read android:screenOrientation as debuggable", () => {
+    // The id table once mapped 0x0101001e (screenOrientation) to debuggable.
+    const buf = buildTestManifest({
+      appExtraAttrs: [
+        { name: "", resourceId: 0x0101001e, value: "", compiled: { prim: { intDecimalValue: 1 } } },
+      ],
+    });
+    expect(decodeManifest(buf).debuggable).toBe(false);
+  });
+
+  describe("large-screen restrictions", () => {
+    const ORIENTATION = 0x0101001e;
+    const RESIZEABLE = 0x010104f6;
+    const MAX_ASPECT = 0x01010560;
+    const MIN_ASPECT = 0x0101059b;
+    const APP_CATEGORY = 0x01010545;
+    const OPT_OUT = "android.window.PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY";
+
+    it("reads screenOrientation from the raw value, as a real AAB stores it", () => {
+      // Shape copied from a real Flutter AAB: value "portrait", compiled enum 1.
+      const buf = buildTestManifest({
+        activities: [
+          {
+            name: ".CropActivity",
+            extraAttrs: [
+              {
+                name: "screenOrientation",
+                resourceId: ORIENTATION,
+                value: "portrait",
+                compiled: { prim: { intDecimalValue: 1 } },
+              },
+            ],
+          },
+          { name: ".MainActivity" },
+        ],
+      });
+      const m = decodeManifest(buf);
+      expect(m.activities[0]!.screenOrientation).toBe("portrait");
+      expect(m.activities[1]!.screenOrientation).toBeUndefined();
+    });
+
+    it("maps a compiled enum when the raw value is absent, including 0 (landscape)", () => {
+      const buf = buildTestManifest({
+        activities: [
+          {
+            name: ".A",
+            extraAttrs: [
+              {
+                name: "screenOrientation",
+                resourceId: ORIENTATION,
+                value: "",
+                compiled: { prim: { intDecimalValue: 0 } },
+              },
+            ],
+          },
+          {
+            name: ".B",
+            extraAttrs: [
+              {
+                name: "screenOrientation",
+                resourceId: ORIENTATION,
+                value: "",
+                compiled: { prim: { intDecimalValue: 7 } },
+              },
+            ],
+          },
+        ],
+      });
+      const m = decodeManifest(buf);
+      expect(m.activities[0]!.screenOrientation).toBe("landscape");
+      expect(m.activities[1]!.screenOrientation).toBe("sensorPortrait");
+    });
+
+    it("reads resizeableActivity and aspect ratio limits", () => {
+      const buf = buildTestManifest({
+        activities: [
+          {
+            name: ".Fixed",
+            extraAttrs: [
+              {
+                name: "resizeableActivity",
+                resourceId: RESIZEABLE,
+                value: "false",
+                compiled: { prim: { booleanValue: false } },
+              },
+              {
+                name: "maxAspectRatio",
+                resourceId: MAX_ASPECT,
+                value: "2.1",
+                compiled: { prim: { floatValue: 2.1 } },
+              },
+              {
+                name: "minAspectRatio",
+                resourceId: MIN_ASPECT,
+                value: "1.33",
+                compiled: { prim: { floatValue: 1.33 } },
+              },
+            ],
+          },
+          { name: ".Free" },
+        ],
+      });
+      const m = decodeManifest(buf);
+      expect(m.activities[0]!.resizeableActivity).toBe(false);
+      expect(m.activities[0]!.maxAspectRatio).toBeCloseTo(2.1);
+      expect(m.activities[0]!.minAspectRatio).toBeCloseTo(1.33);
+      expect(m.activities[1]!.resizeableActivity).toBeUndefined();
+      expect(m.activities[1]!.maxAspectRatio).toBeUndefined();
+    });
+
+    it("reads appCategory from the raw value or the compiled enum (game is 0)", () => {
+      const raw = buildTestManifest({
+        appExtraAttrs: [
+          {
+            name: "appCategory",
+            resourceId: APP_CATEGORY,
+            value: "game",
+            compiled: { prim: { intDecimalValue: 0 } },
+          },
+        ],
+      });
+      expect(decodeManifest(raw).appCategory).toBe("game");
+      const compiled = buildTestManifest({
+        appExtraAttrs: [
+          {
+            name: "appCategory",
+            resourceId: APP_CATEGORY,
+            value: "",
+            compiled: { prim: { intDecimalValue: 0 } },
+          },
+        ],
+      });
+      expect(decodeManifest(compiled).appCategory).toBe("game");
+      expect(decodeManifest(buildTestManifest()).appCategory).toBeUndefined();
+    });
+
+    it("decodes a real AAB manifest: a library activity locked to portrait", () => {
+      const buf = readFileSync(
+        new URL("./fixtures/manifests/flutter-library-portrait-activity.pb", import.meta.url),
+      );
+      const m = decodeManifest(buf);
+      expect(m.packageName).toBe("com.example.app");
+      expect(m.targetSdk).toBe(36);
+      expect(m.debuggable).toBe(false);
+      expect(m.activities).toHaveLength(1);
+      expect(m.activities[0]!.name).toBe("vn.hunghd.flutter.plugins.imagecropper.CmUCropActivity");
+      expect(m.activities[0]!.screenOrientation).toBe("portrait");
+      expect(m.activities[0]!.resizeableActivity).toBeUndefined();
+      expect(m.resizeableActivity).toBeUndefined();
+    });
+
+    it("reads resizeableActivity on <application>", () => {
+      const buf = buildTestManifest({
+        appExtraAttrs: [
+          {
+            name: "resizeableActivity",
+            resourceId: RESIZEABLE,
+            value: "false",
+            compiled: { prim: { booleanValue: false } },
+          },
+        ],
+      });
+      expect(decodeManifest(buf).resizeableActivity).toBe(false);
+    });
+
+    it("reads the Android 16 restricted-resizability opt-out at app and activity level", () => {
+      const app = buildTestManifest({ appProperties: [{ name: OPT_OUT, value: true }] });
+      expect(decodeManifest(app).allowRestrictedResizability).toBe(true);
+      const act = buildTestManifest({
+        activities: [{ name: ".A", properties: [{ name: OPT_OUT, value: true }] }, { name: ".B" }],
+      });
+      const m = decodeManifest(act);
+      expect(m.allowRestrictedResizability).toBeUndefined();
+      expect(m.activities[0]!.allowRestrictedResizability).toBe(true);
+      expect(m.activities[1]!.allowRestrictedResizability).toBeUndefined();
+    });
   });
 
   it("decodes manifest with SourcePosition fields present", () => {

@@ -29,4 +29,9 @@ export const ADAPTIVE_QUALITY = {
   tier3GuidelinesUrl:
     "https://developer.android.com/docs/quality-guidelines/adaptive-app-quality/tier-3",
   screenshotsHelpUrl: "https://support.google.com/googleplay/android-developer/answer/9866151",
+  /** Android 17: orientation, resizability and aspect ratio restrictions ignored on sw600dp+. */
+  /** Android 16's temporary opt-out from the ignored restrictions; no effect at API 37. */
+  restrictionsOptOutProperty: "android.window.PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY",
+  restrictionsIgnoredUrl:
+    "https://developer.android.com/about/versions/17/changes/ff-restrictions-ignored",
 } as const;

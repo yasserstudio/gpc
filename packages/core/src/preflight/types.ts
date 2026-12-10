@@ -92,6 +92,12 @@ export interface ParsedManifest {
   metaData: Record<string, string>;
   /** Android 16+ compat shim for non-16KB-aligned native libs. */
   pageSizeCompat?: boolean;
+  /** android:appCategory of `<application>` as its symbolic name ("game"). */
+  appCategory?: string;
+  /** android:resizeableActivity on `<application>`, the default for activities that do not set it. */
+  resizeableActivity?: boolean;
+  /** `<application>` declares Android 16's PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY opt-out. */
+  allowRestrictedResizability?: boolean;
   /** Set when the manifest could not be fully parsed -- manifest-dependent scanners should skip. */
   _parseError?: string;
 }
@@ -111,6 +117,16 @@ export interface ManifestComponent {
   intentActions?: string[];
   /** Intent filter categories (e.g., "android.intent.category.LAUNCHER"). */
   intentCategories?: string[];
+  /** Activities only: android:screenOrientation as its symbolic name ("portrait"). */
+  screenOrientation?: string;
+  /** Activities only: android:resizeableActivity when declared. */
+  resizeableActivity?: boolean;
+  /** Activities only: android:minAspectRatio when declared. */
+  minAspectRatio?: number;
+  /** Activities only: android:maxAspectRatio when declared. */
+  maxAspectRatio?: number;
+  /** Activities only: declares Android 16's PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY opt-out. */
+  allowRestrictedResizability?: boolean;
 }
 
 export interface ZipEntryInfo {

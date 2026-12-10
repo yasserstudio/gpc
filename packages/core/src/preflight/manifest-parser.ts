@@ -1,33 +1,72 @@
 // Named exports only. No default export.
 
 import protobuf from "protobufjs";
+import { ADAPTIVE_QUALITY } from "../adaptive-quality.js";
 import type { ParsedManifest, ManifestComponent, ManifestFeature } from "./types.js";
 
 /**
- * Android resource IDs for common manifest attributes.
- * These map protobuf resource_id fields to human-readable names.
+ * Android framework resource IDs of the manifest attributes this parser reads.
+ * Lookups match an attribute by name first and fall back to this table when
+ * the name is empty. Every entry is copied from `aapt2 dump resources` on
+ * android.jar (platform 37): do not add an id from memory.
  */
 const RESOURCE_IDS: Record<number, string> = {
   0x01010000: "theme",
   0x01010001: "label",
   0x01010002: "icon",
   0x01010003: "name",
-  0x0101000f: "versionCode",
-  0x0101021b: "versionCode",
-  0x01010010: "versionName",
-  0x0101021c: "versionName",
-  0x0101020c: "minSdkVersion",
-  0x01010270: "targetSdkVersion",
-  0x0101001e: "debuggable",
-  0x01010022: "permission",
+  0x01010006: "permission",
+  0x0101000f: "debuggable",
+  0x01010010: "exported",
+  0x0101001e: "screenOrientation",
   0x01010024: "value",
-  0x0101002b: "exported",
+  0x0101020c: "minSdkVersion",
+  0x0101021b: "versionCode",
+  0x0101021c: "versionName",
+  0x01010270: "targetSdkVersion",
   0x01010272: "testOnly",
-  0x010103f0: "usesCleartextTraffic",
+  0x01010280: "allowBackup",
+  0x0101028e: "required",
   0x010104ea: "extractNativeLibs",
-  0x010104d1: "foregroundServiceType",
-  0x0101028a: "required",
-  0x01010281: "allowBackup",
+  0x010104ec: "usesCleartextTraffic",
+  0x010104f6: "resizeableActivity",
+  0x01010545: "appCategory",
+  0x01010560: "maxAspectRatio",
+  0x01010599: "foregroundServiceType",
+  0x0101059b: "minAspectRatio",
+};
+
+/** android:screenOrientation enum values (aapt2 dump resources, android.jar platform 37). */
+const SCREEN_ORIENTATIONS: Record<number, string> = {
+  [-1]: "unspecified",
+  0: "landscape",
+  1: "portrait",
+  2: "user",
+  3: "behind",
+  4: "sensor",
+  5: "nosensor",
+  6: "sensorLandscape",
+  7: "sensorPortrait",
+  8: "reverseLandscape",
+  9: "reversePortrait",
+  10: "fullSensor",
+  11: "userLandscape",
+  12: "userPortrait",
+  13: "fullUser",
+  14: "locked",
+};
+
+/** android:appCategory enum values (aapt2 dump resources, android.jar platform 37). */
+const APP_CATEGORIES: Record<number, string> = {
+  0: "game",
+  1: "audio",
+  2: "video",
+  3: "image",
+  4: "social",
+  5: "news",
+  6: "maps",
+  7: "productivity",
+  8: "accessibility",
 };
 
 /**
@@ -182,7 +221,12 @@ interface XmlAttr {
   value: string;
   resourceId: number;
   compiledItem?: {
-    prim?: { intDecimalValue?: number; intHexadecimalValue?: number; booleanValue?: boolean };
+    prim?: {
+      intDecimalValue?: number;
+      intHexadecimalValue?: number;
+      booleanValue?: boolean;
+      floatValue?: number;
+    };
     str?: { value?: string };
     rawStr?: { value?: string };
     ref?: { id?: number; name?: string };
@@ -233,7 +277,7 @@ function decodeManifestElement(buf: Buffer): XmlElem {
 }
 
 function getAttrByName(attrs: XmlAttr[], name: string): string | undefined {
-  const attr = attrs.find((a) => a.name === name || RESOURCE_IDS[a.resourceId] === name);
+  const attr = findAttr(attrs, name);
   if (!attr) return undefined;
   const ci = attr.compiledItem;
   if (ci?.str?.value !== undefined) return ci.str.value;
@@ -247,6 +291,50 @@ function getAttrByName(attrs: XmlAttr[], name: string): string | undefined {
   if (prim?.intDecimalValue) return String(prim.intDecimalValue);
   if (prim?.intHexadecimalValue) return String(prim.intHexadecimalValue);
   return undefined;
+}
+
+/** Find an attribute by name, or by framework resource ID when its name is empty. */
+function findAttr(attrs: XmlAttr[], name: string): XmlAttr | undefined {
+  return attrs.find((a) => a.name === name || (!a.name && RESOURCE_IDS[a.resourceId] === name));
+}
+
+/**
+ * Read an enum attribute as its symbolic name. The raw value ("portrait") is
+ * kept in AAB manifests; without it the compiled integer is mapped, and an
+ * explicit 0 counts (protobufjs sets it as an own property only when encoded).
+ */
+function getEnumByName(
+  attrs: XmlAttr[],
+  name: string,
+  values: Record<number, string>,
+): string | undefined {
+  const attr = findAttr(attrs, name);
+  if (!attr) return undefined;
+  if (attr.value) return attr.value;
+  const prim = attr.compiledItem?.prim;
+  if (prim && Object.prototype.hasOwnProperty.call(prim, "intDecimalValue")) {
+    return values[prim.intDecimalValue as number];
+  }
+  return undefined;
+}
+
+/** Read a float attribute (aspect ratios); undefined when absent or not a finite number. */
+function getFloatByName(attrs: XmlAttr[], name: string): number | undefined {
+  const attr = findAttr(attrs, name);
+  if (!attr) return undefined;
+  const n = attr.value ? parseFloat(attr.value) : attr.compiledItem?.prim?.floatValue;
+  return n !== undefined && Number.isFinite(n) ? n : undefined;
+}
+
+/** Whether an element declares the Android 16 restricted-resizability opt-out as true. */
+function hasRestrictedResizabilityOptOut(elem: XmlElem): boolean {
+  return getChildren(elem, "property").some((p) => {
+    const attrs = p.attribute || [];
+    return (
+      getAttrByName(attrs, "name") === ADAPTIVE_QUALITY.restrictionsOptOutProperty &&
+      getBoolByName(attrs, "value", false)
+    );
+  });
 }
 
 function getBoolByName(attrs: XmlAttr[], name: string, defaultVal: boolean): boolean {
@@ -308,6 +396,14 @@ function extractManifestData(manifest: XmlElem): ParsedManifest {
     ? getBoolByName(app.attribute || [], "extractNativeLibs", true)
     : true;
   const pageSizeCompat = app ? getBoolByName(app.attribute || [], "pageSizeCompat", false) : false;
+  const appCategory = app
+    ? getEnumByName(app.attribute || [], "appCategory", APP_CATEGORIES)
+    : undefined;
+  const allowRestrictedResizability = app ? hasRestrictedResizabilityOptOut(app) : false;
+  const appAttrs = app?.attribute || [];
+  const resizeableActivity = findAttr(appAttrs, "resizeableActivity")
+    ? getBoolByName(appAttrs, "resizeableActivity", false)
+    : undefined;
 
   const activities = app ? extractComponents(app, "activity") : [];
   const services = app ? extractComponents(app, "service") : [];
@@ -326,6 +422,9 @@ function extractManifestData(manifest: XmlElem): ParsedManifest {
     usesCleartextTraffic,
     extractNativeLibs,
     pageSizeCompat: pageSizeCompat || undefined,
+    appCategory,
+    resizeableActivity,
+    allowRestrictedResizability: allowRestrictedResizability || undefined,
     permissions,
     features,
     activities,
@@ -368,7 +467,7 @@ function extractComponents(appElement: XmlElem, tagName: string): ManifestCompon
       }
     }
 
-    return {
+    const component: ManifestComponent = {
       name: getAttrByName(compAttrs, "name") || "",
       exported:
         exportedVal === undefined ? undefined : exportedVal === "true" || exportedVal === "1",
@@ -379,5 +478,20 @@ function extractComponents(appElement: XmlElem, tagName: string): ManifestCompon
       intentActions: intentActions.length > 0 ? intentActions : undefined,
       intentCategories: intentCategories.length > 0 ? intentCategories : undefined,
     };
+    if (tagName === "activity") {
+      component.screenOrientation = getEnumByName(
+        compAttrs,
+        "screenOrientation",
+        SCREEN_ORIENTATIONS,
+      );
+      // A compiled false carries no raw value, so presence decides, not getAttrByName.
+      component.resizeableActivity = findAttr(compAttrs, "resizeableActivity")
+        ? getBoolByName(compAttrs, "resizeableActivity", false)
+        : undefined;
+      component.minAspectRatio = getFloatByName(compAttrs, "minAspectRatio");
+      component.maxAspectRatio = getFloatByName(compAttrs, "maxAspectRatio");
+      component.allowRestrictedResizability = hasRestrictedResizabilityOptOut(el) || undefined;
+    }
+    return component;
   });
 }
