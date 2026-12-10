@@ -232,6 +232,18 @@ describe("PlayApiClient", () => {
 });
 ```
 
+### Google API Drift
+
+Google changes its APIs without notice, so `scripts/discovery-drift.mjs` diffs the live discovery docs of the 5 APIs GPC wraps (Publisher, Reporting, Games, Games Configuration, Custom App Publishing) against the committed baseline in `scripts/discovery-baseline/`. It reports added, removed and changed methods, parameters, schema fields, enums and descriptions. A revision bump with no content change is not drift.
+
+```bash
+pnpm discovery:drift                                   # live docs vs the committed baseline
+node scripts/discovery-drift.mjs --against <dir>       # compare two saved sets, no network
+node scripts/discovery-drift.mjs --update              # accept the live docs as the new baseline
+```
+
+Exit codes: 0 no drift, 1 drift, 2 usage or fetch error. A weekly GitHub Actions job (`discovery-drift.yml`) runs it and notifies the maintainer. Handle a drift (types, client, docs) and commit the `--update` baseline in the same commit.
+
 ### Test Commands
 
 ```bash

@@ -1,0 +1,64 @@
+name: Discovery Drift
+
+# Weekly check of Google's live discovery docs for the 5 APIs GPC wraps against
+# the committed baseline in scripts/discovery-baseline. Any change to a method,
+# parameter, schema field, enum or description pushes a phone notification
+# (same ntfy topic as issue-notify.yml) and turns the run red. A bare revision
+# bump is not drift. To clear it: handle the change, then run
+# `node scripts/discovery-drift.mjs --update` and commit the baseline with it.
+
+on:
+  schedule:
+    - cron: "17 6 * * 1" # Mondays 06:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  drift:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v6
+
+      - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6
+        with:
+          node-version: 22
+
+      # Node built-ins only, so no install step.
+      - name: Diff live discovery docs against the baseline
+        id: diff
+        run: |
+          set +e
+          node scripts/discovery-drift.mjs > drift.txt 2>&1
+          code=$?
+          cat drift.txt
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          exit 0
+
+      - name: Push to ntfy
+        if: steps.diff.outputs.code != '0'
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          CODE: ${{ steps.diff.outputs.code }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          if [ -z "$NTFY_TOPIC" ]; then
+            echo "NTFY_TOPIC secret not set; skipping." && exit 0
+          fi
+          if [ "$CODE" = "1" ]; then
+            TITLE="Google Play API discovery drift"
+          else
+            TITLE="Discovery drift check failed (exit $CODE)"
+          fi
+          head -n 40 drift.txt > body.txt
+          curl -fsS \
+            -H "Title: $TITLE" \
+            -H "Tags: warning" \
+            -H "Click: $RUN_URL" \
+            --data-binary @body.txt \
+            "https://ntfy.sh/$NTFY_TOPIC"
+
+      - name: Fail the run on drift or error
+        if: steps.diff.outputs.code != '0'
+        run: exit 1

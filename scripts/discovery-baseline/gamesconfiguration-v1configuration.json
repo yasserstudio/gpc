@@ -1,0 +1,711 @@
+{
+  "id": "gamesConfiguration:v1configuration",
+  "discoveryVersion": "v1",
+  "canonicalName": "Games Configuration",
+  "ownerName": "Google",
+  "ownerDomain": "google.com",
+  "revision": "20261127",
+  "title": "Google Play Games Services Publishing API",
+  "baseUrl": "https://gamesconfiguration.googleapis.com/",
+  "mtlsRootUrl": "https://gamesconfiguration.mtls.googleapis.com/",
+  "auth": {
+    "oauth2": {
+      "scopes": {
+        "https://www.googleapis.com/auth/androidpublisher": {
+          "description": "View and manage your Google Play Developer account"
+        }
+      }
+    }
+  },
+  "servicePath": "",
+  "version": "v1configuration",
+  "basePath": "",
+  "schemas": {
+    "LeaderboardConfiguration": {
+      "type": "object",
+      "id": "LeaderboardConfiguration",
+      "properties": {
+        "scoreOrder": {
+          "enum": [
+            "SCORE_ORDER_UNSPECIFIED",
+            "LARGER_IS_BETTER",
+            "SMALLER_IS_BETTER"
+          ],
+          "enumDescriptions": [
+            "Default value. This value is unused.",
+            "Larger scores posted are ranked higher.",
+            "Smaller scores posted are ranked higher."
+          ],
+          "type": "string"
+        },
+        "published": {
+          "$ref": "LeaderboardConfigurationDetail",
+          "description": "The read-only published data of the leaderboard."
+        },
+        "scoreMin": {
+          "type": "string",
+          "format": "int64",
+          "description": "Minimum score that can be posted to this leaderboard."
+        },
+        "scoreMax": {
+          "description": "Maximum score that can be posted to this leaderboard.",
+          "type": "string",
+          "format": "int64"
+        },
+        "id": {
+          "type": "string",
+          "description": "The ID of the leaderboard."
+        },
+        "token": {
+          "type": "string",
+          "description": "The token for this resource."
+        },
+        "kind": {
+          "type": "string",
+          "description": "Uniquely identifies the type of this resource. Value is always the fixed string `gamesConfiguration#leaderboardConfiguration`."
+        },
+        "draft": {
+          "$ref": "LeaderboardConfigurationDetail",
+          "description": "The draft data of the leaderboard."
+        }
+      },
+      "description": "An leaderboard configuration resource."
+    },
+    "GamesNumberFormatConfiguration": {
+      "id": "GamesNumberFormatConfiguration",
+      "properties": {
+        "numberFormatType": {
+          "description": "The formatting for the number.",
+          "enumDescriptions": [
+            "Default value. This value is unused.",
+            "Numbers are formatted to have no digits or fixed number of digits after the decimal point according to locale. An optional custom unit can be added.",
+            "Numbers are formatted to hours, minutes and seconds.",
+            "Numbers are formatted to currency according to locale."
+          ],
+          "type": "string",
+          "enum": [
+            "NUMBER_FORMAT_TYPE_UNSPECIFIED",
+            "NUMERIC",
+            "TIME_DURATION",
+            "CURRENCY"
+          ]
+        },
+        "currencyCode": {
+          "description": "The curreny code string. Only used for CURRENCY format type.",
+          "type": "string"
+        },
+        "suffix": {
+          "description": "An optional suffix for the NUMERIC format type. These strings follow the same plural rules as all Android string resources.",
+          "$ref": "GamesNumberAffixConfiguration"
+        },
+        "numDecimalPlaces": {
+          "type": "integer",
+          "description": "The number of decimal places for number. Only used for NUMERIC format type.",
+          "format": "int32"
+        }
+      },
+      "type": "object",
+      "description": "A number format resource."
+    },
+    "LeaderboardConfigurationDetail": {
+      "type": "object",
+      "id": "LeaderboardConfigurationDetail",
+      "properties": {
+        "scoreFormat": {
+          "description": "The score formatting for the leaderboard.",
+          "$ref": "GamesNumberFormatConfiguration"
+        },
+        "name": {
+          "description": "Localized strings for the leaderboard name.",
+          "$ref": "LocalizedStringBundle"
+        },
+        "iconUrl": {
+          "type": "string",
+          "description": "The icon url of this leaderboard. Writes to this field are ignored."
+        },
+        "kind": {
+          "description": "Uniquely identifies the type of this resource. Value is always the fixed string `gamesConfiguration#leaderboardConfigurationDetail`.",
+          "type": "string"
+        },
+        "sortRank": {
+          "format": "int32",
+          "description": "The sort rank of this leaderboard. Writes to this field are ignored.",
+          "type": "integer"
+        }
+      },
+      "description": "A leaderboard configuration detail."
+    },
+    "LocalizedString": {
+      "type": "object",
+      "properties": {
+        "locale": {
+          "description": "The locale string.",
+          "type": "string"
+        },
+        "kind": {
+          "description": "Uniquely identifies the type of this resource. Value is always the fixed string `gamesConfiguration#localizedString`.",
+          "type": "string"
+        },
+        "value": {
+          "description": "The string value.",
+          "type": "string"
+        }
+      },
+      "id": "LocalizedString",
+      "description": "A localized string resource."
+    },
+    "AchievementConfiguration": {
+      "type": "object",
+      "id": "AchievementConfiguration",
+      "description": "An achievement configuration resource.",
+      "properties": {
+        "achievementType": {
+          "type": "string",
+          "enum": [
+            "ACHIEVEMENT_TYPE_UNSPECIFIED",
+            "STANDARD",
+            "INCREMENTAL"
+          ],
+          "enumDescriptions": [
+            "Default value. This value is unused.",
+            "Achievement is either locked or unlocked.",
+            "Achievement is incremental."
+          ],
+          "description": "The type of the achievement."
+        },
+        "id": {
+          "description": "The ID of the achievement.",
+          "type": "string"
+        },
+        "token": {
+          "description": "The token for this resource.",
+          "type": "string"
+        },
+        "draft": {
+          "$ref": "AchievementConfigurationDetail",
+          "description": "The draft data of the achievement."
+        },
+        "stepsToUnlock": {
+          "type": "integer",
+          "description": "Steps to unlock. Only applicable to incremental achievements.",
+          "format": "int32"
+        },
+        "published": {
+          "description": "The read-only published data of the achievement.",
+          "$ref": "AchievementConfigurationDetail"
+        },
+        "kind": {
+          "type": "string",
+          "description": "Uniquely identifies the type of this resource. Value is always the fixed string `gamesConfiguration#achievementConfiguration`."
+        },
+        "initialState": {
+          "enumDescriptions": [
+            "Default value. This value is unused.",
+            "Achievement is hidden.",
+            "Achievement is revealed."
+          ],
+          "enum": [
+            "INITIAL_STATE_UNSPECIFIED",
+            "HIDDEN",
+            "REVEALED"
+          ],
+          "description": "The initial state of the achievement.",
+          "type": "string"
+        }
+      }
+    },
+    "AchievementConfigurationListResponse": {
+      "id": "AchievementConfigurationListResponse",
+      "description": "A ListConfigurations response.",
+      "type": "object",
+      "properties": {
+        "nextPageToken": {
+          "type": "string",
+          "description": "The pagination token for the next page of results."
+        },
+        "items": {
+          "description": "The achievement configurations.",
+          "items": {
+            "$ref": "AchievementConfiguration"
+          },
+          "type": "array"
+        },
+        "kind": {
+          "description": "Uniquely identifies the type of this resource. Value is always the fixed string `gamesConfiguration#achievementConfigurationListResponse`.",
+          "type": "string"
+        }
+      }
+    },
+    "LeaderboardConfigurationListResponse": {
+      "id": "LeaderboardConfigurationListResponse",
+      "type": "object",
+      "description": "A ListConfigurations response.",
+      "properties": {
+        "kind": {
+          "description": "Uniquely identifies the type of this resource. Value is always the fixed string `gamesConfiguration#leaderboardConfigurationListResponse`.",
+          "type": "string"
+        },
+        "nextPageToken": {
+          "type": "string",
+          "description": "The pagination token for the next page of results."
+        },
+        "items": {
+          "description": "The leaderboard configurations.",
+          "type": "array",
+          "items": {
+            "$ref": "LeaderboardConfiguration"
+          }
+        }
+      }
+    },
+    "GamesNumberAffixConfiguration": {
+      "properties": {
+        "zero": {
+          "description": "When the language requires special treatment of the number 0 (as in Arabic).",
+          "$ref": "LocalizedStringBundle"
+        },
+        "few": {
+          "$ref": "LocalizedStringBundle",
+          "description": "When the language requires special treatment of \"small\" numbers (as with 2, 3, and 4 in Czech; or numbers ending 2, 3, or 4 but not 12, 13, or 14 in Polish)."
+        },
+        "one": {
+          "description": "When the language requires special treatment of numbers like one (as with the number 1 in English and most other languages; in Russian, any number ending in 1 but not ending in 11 is in this class).",
+          "$ref": "LocalizedStringBundle"
+        },
+        "two": {
+          "$ref": "LocalizedStringBundle",
+          "description": "When the language requires special treatment of numbers like two (as with 2 in Welsh, or 102 in Slovenian)."
+        },
+        "many": {
+          "$ref": "LocalizedStringBundle",
+          "description": "When the language requires special treatment of \"large\" numbers (as with numbers ending 11-99 in Maltese)."
+        },
+        "other": {
+          "$ref": "LocalizedStringBundle",
+          "description": "When the language does not require special treatment of the given quantity (as with all numbers in Chinese, or 42 in English)."
+        }
+      },
+      "description": "A number affix resource.",
+      "type": "object",
+      "id": "GamesNumberAffixConfiguration"
+    },
+    "LocalizedStringBundle": {
+      "properties": {
+        "translations": {
+          "type": "array",
+          "items": {
+            "$ref": "LocalizedString"
+          },
+          "description": "The locale strings."
+        },
+        "kind": {
+          "type": "string",
+          "description": "Uniquely identifies the type of this resource. Value is always the fixed string `gamesConfiguration#localizedStringBundle`."
+        }
+      },
+      "description": "A localized string bundle resource.",
+      "id": "LocalizedStringBundle",
+      "type": "object"
+    },
+    "AchievementConfigurationDetail": {
+      "id": "AchievementConfigurationDetail",
+      "description": "An achievement configuration detail.",
+      "properties": {
+        "description": {
+          "description": "Localized strings for the achievement description.",
+          "$ref": "LocalizedStringBundle"
+        },
+        "iconUrl": {
+          "description": "The icon url of this achievement. Writes to this field are ignored.",
+          "type": "string"
+        },
+        "name": {
+          "$ref": "LocalizedStringBundle",
+          "description": "Localized strings for the achievement name."
+        },
+        "sortRank": {
+          "type": "integer",
+          "format": "int32",
+          "description": "The sort rank of this achievement. Writes to this field are ignored."
+        },
+        "kind": {
+          "description": "Uniquely identifies the type of this resource. Value is always the fixed string `gamesConfiguration#achievementConfigurationDetail`.",
+          "type": "string"
+        },
+        "pointValue": {
+          "type": "integer",
+          "format": "int32",
+          "description": "Point value for the achievement."
+        }
+      },
+      "type": "object"
+    }
+  },
+  "rootUrl": "https://gamesconfiguration.googleapis.com/",
+  "name": "gamesConfiguration",
+  "batchPath": "batch",
+  "documentationLink": "https://developers.google.com/games/",
+  "kind": "discovery#restDescription",
+  "description": "The Google Play Game Services Publishing API allows developers to configure their games in Game Services.",
+  "resources": {
+    "leaderboardConfigurations": {
+      "methods": {
+        "insert": {
+          "path": "games/v1configuration/applications/{applicationId}/leaderboards",
+          "description": "Insert a new leaderboard configuration in this application.",
+          "id": "gamesConfiguration.leaderboardConfigurations.insert",
+          "httpMethod": "POST",
+          "response": {
+            "$ref": "LeaderboardConfiguration"
+          },
+          "flatPath": "games/v1configuration/applications/{applicationId}/leaderboards",
+          "request": {
+            "$ref": "LeaderboardConfiguration"
+          },
+          "parameters": {
+            "applicationId": {
+              "type": "string",
+              "location": "path",
+              "description": "The application ID from the Google Play developer console.",
+              "required": true
+            }
+          },
+          "scopes": [
+            "https://www.googleapis.com/auth/androidpublisher"
+          ],
+          "parameterOrder": [
+            "applicationId"
+          ]
+        },
+        "update": {
+          "response": {
+            "$ref": "LeaderboardConfiguration"
+          },
+          "path": "games/v1configuration/leaderboards/{leaderboardId}",
+          "parameters": {
+            "leaderboardId": {
+              "description": "The ID of the leaderboard.",
+              "required": true,
+              "type": "string",
+              "location": "path"
+            }
+          },
+          "flatPath": "games/v1configuration/leaderboards/{leaderboardId}",
+          "description": "Update the metadata of the leaderboard configuration with the given ID.",
+          "request": {
+            "$ref": "LeaderboardConfiguration"
+          },
+          "id": "gamesConfiguration.leaderboardConfigurations.update",
+          "scopes": [
+            "https://www.googleapis.com/auth/androidpublisher"
+          ],
+          "httpMethod": "PUT",
+          "parameterOrder": [
+            "leaderboardId"
+          ]
+        },
+        "delete": {
+          "parameterOrder": [
+            "leaderboardId"
+          ],
+          "httpMethod": "DELETE",
+          "flatPath": "games/v1configuration/leaderboards/{leaderboardId}",
+          "scopes": [
+            "https://www.googleapis.com/auth/androidpublisher"
+          ],
+          "description": "Delete the leaderboard configuration with the given ID.",
+          "id": "gamesConfiguration.leaderboardConfigurations.delete",
+          "path": "games/v1configuration/leaderboards/{leaderboardId}",
+          "parameters": {
+            "leaderboardId": {
+              "location": "path",
+              "type": "string",
+              "description": "The ID of the leaderboard.",
+              "required": true
+            }
+          }
+        },
+        "get": {
+          "description": "Retrieves the metadata of the leaderboard configuration with the given ID.",
+          "id": "gamesConfiguration.leaderboardConfigurations.get",
+          "httpMethod": "GET",
+          "path": "games/v1configuration/leaderboards/{leaderboardId}",
+          "scopes": [
+            "https://www.googleapis.com/auth/androidpublisher"
+          ],
+          "flatPath": "games/v1configuration/leaderboards/{leaderboardId}",
+          "parameters": {
+            "leaderboardId": {
+              "location": "path",
+              "type": "string",
+              "required": true,
+              "description": "The ID of the leaderboard."
+            }
+          },
+          "parameterOrder": [
+            "leaderboardId"
+          ],
+          "response": {
+            "$ref": "LeaderboardConfiguration"
+          }
+        },
+        "list": {
+          "id": "gamesConfiguration.leaderboardConfigurations.list",
+          "parameterOrder": [
+            "applicationId"
+          ],
+          "path": "games/v1configuration/applications/{applicationId}/leaderboards",
+          "scopes": [
+            "https://www.googleapis.com/auth/androidpublisher"
+          ],
+          "httpMethod": "GET",
+          "description": "Returns a list of the leaderboard configurations in this application.",
+          "response": {
+            "$ref": "LeaderboardConfigurationListResponse"
+          },
+          "parameters": {
+            "pageToken": {
+              "type": "string",
+              "location": "query",
+              "description": "The token returned by the previous request."
+            },
+            "applicationId": {
+              "required": true,
+              "location": "path",
+              "description": "The application ID from the Google Play developer console.",
+              "type": "string"
+            },
+            "maxResults": {
+              "type": "integer",
+              "format": "int32",
+              "location": "query",
+              "description": "The maximum number of resource configurations to return in the response, used for paging. For any response, the actual number of resources returned may be less than the specified `maxResults`."
+            }
+          },
+          "flatPath": "games/v1configuration/applications/{applicationId}/leaderboards"
+        }
+      }
+    },
+    "achievementConfigurations": {
+      "methods": {
+        "delete": {
+          "parameters": {
+            "achievementId": {
+              "type": "string",
+              "required": true,
+              "description": "The ID of the achievement used by this method.",
+              "location": "path"
+            }
+          },
+          "httpMethod": "DELETE",
+          "description": "Delete the achievement configuration with the given ID.",
+          "id": "gamesConfiguration.achievementConfigurations.delete",
+          "scopes": [
+            "https://www.googleapis.com/auth/androidpublisher"
+          ],
+          "parameterOrder": [
+            "achievementId"
+          ],
+          "path": "games/v1configuration/achievements/{achievementId}",
+          "flatPath": "games/v1configuration/achievements/{achievementId}"
+        },
+        "list": {
+          "parameterOrder": [
+            "applicationId"
+          ],
+          "parameters": {
+            "applicationId": {
+              "required": true,
+              "location": "path",
+              "description": "The application ID from the Google Play developer console.",
+              "type": "string"
+            },
+            "pageToken": {
+              "description": "The token returned by the previous request.",
+              "location": "query",
+              "type": "string"
+            },
+            "maxResults": {
+              "type": "integer",
+              "format": "int32",
+              "description": "The maximum number of resource configurations to return in the response, used for paging. For any response, the actual number of resources returned may be less than the specified `maxResults`.",
+              "location": "query"
+            }
+          },
+          "id": "gamesConfiguration.achievementConfigurations.list",
+          "description": "Returns a list of the achievement configurations in this application.",
+          "scopes": [
+            "https://www.googleapis.com/auth/androidpublisher"
+          ],
+          "path": "games/v1configuration/applications/{applicationId}/achievements",
+          "response": {
+            "$ref": "AchievementConfigurationListResponse"
+          },
+          "httpMethod": "GET",
+          "flatPath": "games/v1configuration/applications/{applicationId}/achievements"
+        },
+        "update": {
+          "parameterOrder": [
+            "achievementId"
+          ],
+          "httpMethod": "PUT",
+          "path": "games/v1configuration/achievements/{achievementId}",
+          "id": "gamesConfiguration.achievementConfigurations.update",
+          "flatPath": "games/v1configuration/achievements/{achievementId}",
+          "response": {
+            "$ref": "AchievementConfiguration"
+          },
+          "scopes": [
+            "https://www.googleapis.com/auth/androidpublisher"
+          ],
+          "request": {
+            "$ref": "AchievementConfiguration"
+          },
+          "parameters": {
+            "achievementId": {
+              "description": "The ID of the achievement used by this method.",
+              "type": "string",
+              "required": true,
+              "location": "path"
+            }
+          },
+          "description": "Update the metadata of the achievement configuration with the given ID."
+        },
+        "get": {
+          "parameters": {
+            "achievementId": {
+              "type": "string",
+              "location": "path",
+              "description": "The ID of the achievement used by this method.",
+              "required": true
+            }
+          },
+          "path": "games/v1configuration/achievements/{achievementId}",
+          "parameterOrder": [
+            "achievementId"
+          ],
+          "scopes": [
+            "https://www.googleapis.com/auth/androidpublisher"
+          ],
+          "flatPath": "games/v1configuration/achievements/{achievementId}",
+          "httpMethod": "GET",
+          "response": {
+            "$ref": "AchievementConfiguration"
+          },
+          "description": "Retrieves the metadata of the achievement configuration with the given ID.",
+          "id": "gamesConfiguration.achievementConfigurations.get"
+        },
+        "insert": {
+          "id": "gamesConfiguration.achievementConfigurations.insert",
+          "request": {
+            "$ref": "AchievementConfiguration"
+          },
+          "parameters": {
+            "applicationId": {
+              "required": true,
+              "location": "path",
+              "type": "string",
+              "description": "The application ID from the Google Play developer console."
+            }
+          },
+          "description": "Insert a new achievement configuration in this application.",
+          "response": {
+            "$ref": "AchievementConfiguration"
+          },
+          "parameterOrder": [
+            "applicationId"
+          ],
+          "scopes": [
+            "https://www.googleapis.com/auth/androidpublisher"
+          ],
+          "path": "games/v1configuration/applications/{applicationId}/achievements",
+          "httpMethod": "POST",
+          "flatPath": "games/v1configuration/applications/{applicationId}/achievements"
+        }
+      }
+    }
+  },
+  "icons": {
+    "x16": "http://www.google.com/images/icons/product/search-16.gif",
+    "x32": "http://www.google.com/images/icons/product/search-32.gif"
+  },
+  "parameters": {
+    "access_token": {
+      "type": "string",
+      "description": "OAuth access token.",
+      "location": "query"
+    },
+    "prettyPrint": {
+      "type": "boolean",
+      "default": "true",
+      "location": "query",
+      "description": "Returns response with indentations and line breaks."
+    },
+    "callback": {
+      "location": "query",
+      "description": "JSONP",
+      "type": "string"
+    },
+    "key": {
+      "location": "query",
+      "type": "string",
+      "description": "API key. Your API key identifies your project and provides you with API access, quota, and reports. Required unless you provide an OAuth 2.0 token."
+    },
+    "oauth_token": {
+      "type": "string",
+      "description": "OAuth 2.0 token for the current user.",
+      "location": "query"
+    },
+    "upload_protocol": {
+      "type": "string",
+      "location": "query",
+      "description": "Upload protocol for media (e.g. \"raw\", \"multipart\")."
+    },
+    "alt": {
+      "description": "Data format for response.",
+      "enum": [
+        "json",
+        "media",
+        "proto"
+      ],
+      "enumDescriptions": [
+        "Responses with Content-Type of application/json",
+        "Media download with context-dependent Content-Type",
+        "Responses with Content-Type of application/x-protobuf"
+      ],
+      "type": "string",
+      "default": "json",
+      "location": "query"
+    },
+    "fields": {
+      "description": "Selector specifying which fields to include in a partial response.",
+      "location": "query",
+      "type": "string"
+    },
+    "uploadType": {
+      "description": "Legacy upload protocol for media (e.g. \"media\", \"multipart\").",
+      "type": "string",
+      "location": "query"
+    },
+    "quotaUser": {
+      "location": "query",
+      "description": "Available to use for quota purposes for server-side applications. Can be any arbitrary string assigned to a user, but should not exceed 40 characters.",
+      "type": "string"
+    },
+    "$.xgafv": {
+      "description": "V1 error format.",
+      "enum": [
+        "1",
+        "2"
+      ],
+      "location": "query",
+      "enumDescriptions": [
+        "v1 error format",
+        "v2 error format"
+      ],
+      "type": "string"
+    }
+  },
+  "fullyEncodeReservedExpansion": true,
+  "protocol": "rest"
+}
