@@ -8,6 +8,7 @@ import { createApiClient } from "@gpc-cli/api";
 import type { RetryLogEntry } from "@gpc-cli/api";
 import {
   publish,
+  fetchReleaseNotes,
   generateNotesFromGit,
   writeAuditLog,
   createAuditEntry,
@@ -106,6 +107,10 @@ export function registerPublishCommand(program: Command): void {
     .option("--notes <text>", "Release notes (en-US)")
     .option("--notes-dir <dir>", "Read release notes from directory (<dir>/<lang>.txt)")
     .option("--notes-from-git", "Generate release notes from git commit history")
+    .option(
+      "--copy-notes-from <track>",
+      "Copy release notes (all languages) from the latest release on another track",
+    )
     .option("--since <ref>", "Git ref to start from (tag, SHA) — used with --notes-from-git")
     .option("--name <name>", "Release name")
     .option("--mapping <file>", "ProGuard/R8 mapping file for deobfuscation")
@@ -136,10 +141,15 @@ export function registerPublishCommand(program: Command): void {
         );
       }
 
-      const noteSources = [options.notes, options.notesDir, options.notesFromGit].filter(Boolean);
+      const noteSources = [
+        options.notes,
+        options.notesDir,
+        options.notesFromGit,
+        options.copyNotesFrom,
+      ].filter(Boolean);
       if (noteSources.length > 1) {
         throw new GpcError(
-          "Cannot combine --notes, --notes-dir, and --notes-from-git. Use only one.",
+          "Cannot combine --notes, --notes-dir, --notes-from-git, and --copy-notes-from. Use only one.",
           "PUBLISH_USAGE_ERROR",
           2,
           "Pick one release notes source.",
@@ -176,7 +186,7 @@ export function registerPublishCommand(program: Command): void {
           }
         }
 
-        if (!options.notes && !options.notesDir && !options.notesFromGit) {
+        if (noteSources.length === 0) {
           const notes = await promptInput("Release notes (en-US, blank to skip)");
           if (notes) options.notes = notes;
         }
@@ -232,12 +242,20 @@ export function registerPublishCommand(program: Command): void {
       });
       const client = createApiClient({ auth, onRetry });
 
+      // Read-only: opens and discards an edit on the source track. Runs in dry
+      // runs too, so the preview validates the notes that would be sent.
+      const copyNotes = () =>
+        options.copyNotesFrom
+          ? fetchReleaseNotes(client, packageName, options.copyNotesFrom)
+          : Promise.resolve(undefined);
+
       if (isDryRun(program)) {
         const result = await publish(client, packageName, file, {
           track: options.track,
           rolloutPercent: options.rollout ? Number(options.rollout) : undefined,
           notes: options.notes,
           notesDir: options.notesDir,
+          releaseNotes: await copyNotes(),
           releaseName: options.name,
           mappingFile: options.mapping,
           mappingFileType: options.mappingType,
@@ -251,16 +269,23 @@ export function registerPublishCommand(program: Command): void {
 
       const auditEntry = createAuditEntry(
         "publish",
-        { file, track: options.track, rollout: options.rollout },
+        {
+          file,
+          track: options.track,
+          rollout: options.rollout,
+          copyNotesFrom: options.copyNotesFrom,
+        },
         packageName,
       );
 
       try {
+        const releaseNotes = await copyNotes();
         const result = await publish(client, packageName, file, {
           track: options.track,
           rolloutPercent: options.rollout ? Number(options.rollout) : undefined,
           notes: options.notes,
           notesDir: options.notesDir,
+          releaseNotes,
           releaseName: options.name,
           mappingFile: options.mapping,
           mappingFileType: options.mappingType,

@@ -38,6 +38,8 @@ gpc publish <file> [options]
 | `--rollout`                     |       | `number` |            | Staged rollout percentage (1-100). 100 releases to all users, the same as leaving it out.  |
 | `--notes`                       |       | `string` |            | Release notes text (en-US)                                                                 |
 | `--notes-dir`                   |       | `string` |            | Directory with per-language release notes (`<dir>/<lang>.txt`)                             |
+| `--notes-from-git`              |       | flag     |            | Generate release notes from git commit history (with `--since <ref>`)                      |
+| `--copy-notes-from`             |       | `string` |            | Copy the release notes, in every language, from the latest release on another track        |
 | `--name`                        |       | `string` |            | Release name                                                                               |
 | `--mapping`                     |       | `string` |            | Path to ProGuard/R8 mapping file for deobfuscation                                         |
 | `--mapping-type`                |       | `string` | `proguard` | Deobfuscation file type: `proguard` or `nativeCode`                                        |
@@ -48,7 +50,7 @@ gpc publish <file> [options]
 | `--validate-only`               |       | flag     |            | Upload and validate without committing (edit is discarded after validation)                |
 
 ::: warning
-`--notes` and `--notes-dir` are mutually exclusive. Providing both causes exit code 2.
+Use one release notes source: `--notes`, `--notes-dir`, `--notes-from-git` or `--copy-notes-from`. Combining them exits with code 2 (`PUBLISH_USAGE_ERROR`).
 :::
 
 ::: tip GitHub Release notes
@@ -84,6 +86,15 @@ release-notes/
   en-US.txt
   ja-JP.txt
   de-DE.txt
+```
+
+Publish to production with the notes already written for beta. GPC reads the latest release on the source track (completed or rolling out first) and copies its notes in every language; it fails with `RELEASE_NOT_FOUND` if that track has no release. A `--dry-run` reads the source track too, so the preview checks the notes that would be sent:
+
+```bash
+gpc publish app-release.aab \
+  --app com.example.myapp \
+  --track production \
+  --copy-notes-from beta
 ```
 
 Preview what would happen without executing:

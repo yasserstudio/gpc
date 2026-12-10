@@ -10,6 +10,8 @@ export interface PublishOptions {
   rolloutPercent?: number;
   notes?: string;
   notesDir?: string;
+  /** Notes already resolved by the caller (e.g. copied from another track); wins over notes/notesDir. */
+  releaseNotes?: { language: string; text: string }[];
   releaseName?: string;
   mappingFile?: string;
   mappingFileType?: DeobfuscationFileType;
@@ -37,11 +39,13 @@ export async function publish(
   options: PublishOptions,
 ): Promise<PublishResult | DryRunPublishResult> {
   // Resolve release notes
-  let releaseNotes: { language: string; text: string }[] | undefined;
-  if (options.notesDir) {
-    releaseNotes = await readReleaseNotesFromDir(options.notesDir);
-  } else if (options.notes) {
-    releaseNotes = [{ language: "en-US", text: options.notes }];
+  let releaseNotes = options.releaseNotes;
+  if (!releaseNotes) {
+    if (options.notesDir) {
+      releaseNotes = await readReleaseNotesFromDir(options.notesDir);
+    } else if (options.notes) {
+      releaseNotes = [{ language: "en-US", text: options.notes }];
+    }
   }
 
   // Validate
