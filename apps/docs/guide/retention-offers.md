@@ -124,7 +124,7 @@ Only in Google Play subscription management, in the Play Store app and on the we
 
 Google keeps the transition pending if the subscriber defers the renewal, cancels after accepting, or the first discounted payment fails and later recovers. A plan change before the renewal, or expiry without restore, cancels it. Changing or deactivating the offer does not affect subscribers who already accepted it.
 
-To cancel a pending transition yourself, `gpc purchases subscription cancel-transition` is available as an [experimental](../reference/stability.md) command.
+To cancel a pending transition yourself, `gpc purchases subscription cancel-transition` is available as an [experimental](../reference/stability.md) command. For plans that move subscribers on a schedule, such as a student plan, see [Plan transitions](./plan-transitions.md).
 
 ## Test it
 

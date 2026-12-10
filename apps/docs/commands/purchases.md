@@ -666,7 +666,7 @@ gpc purchases subscription cancel-transition "purchase-token-abc" \
 
 ### `purchases subscription schedule-transition`
 
-Experimental. Schedule a move to the base plan's transition target (for example from a student plan to the standard plan).
+Experimental. Schedule a move to the base plan's transition target (for example from a student plan to the standard plan). The [Plan transitions guide](../guide/plan-transitions.md) walks through the whole flow.
 
 ```bash
 gpc purchases subscription schedule-transition "purchase-token-abc" \

@@ -33,6 +33,8 @@ GPC is a TypeScript CLI that covers 238 publisher-focused endpoints across four 
 - CI/CD: https://yasserstudio.github.io/gpc/ci-cd/
 - Environment Variables: https://yasserstudio.github.io/gpc/reference/environment-variables
 - Exit Codes: https://yasserstudio.github.io/gpc/reference/exit-codes
+- Retention Offers: https://yasserstudio.github.io/gpc/guide/retention-offers
+- Plan Transitions (student plans): https://yasserstudio.github.io/gpc/guide/plan-transitions
 - API Coverage: https://yasserstudio.github.io/gpc/reference/api-coverage
 - Security: https://yasserstudio.github.io/gpc/advanced/security
 - Plugin Dev: https://yasserstudio.github.io/gpc/advanced/plugins

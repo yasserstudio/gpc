@@ -384,6 +384,8 @@ gpc purchases acknowledge <product-id> <token>
 gpc purchases subscription get <token>
 gpc purchases subscription cancel-v2 <token> --type DEVELOPER_CANCELED
 gpc purchases subscription defer-v2 <token> --duration 2592000s   # 30 days
+gpc purchases subscription schedule-transition <token> --product-id student_subscription --mode tentative --in-days 365   # experimental
+gpc purchases subscription cancel-transition <token> --product-id student_subscription   # experimental, tentative only
 gpc purchases product get-v2 <token>
 gpc purchases voided                           # Default: in-app only
 gpc purchases voided --type 1                  # Include subscription voids
@@ -391,6 +393,8 @@ gpc purchases voided --include-partial-refunds
 gpc purchases orders get <order-id>
 gpc purchases orders batch-get --ids GPA.1,GPA.2
 ```
+
+Plan transitions (student plans): the base plan names a target in `transitionTargetConfig` (set in the subscription JSON passed to `gpc subscriptions create --file` or `gpc subscriptions update --file`; applies only to purchases made after it was set). `schedule-transition` needs `--mode tentative|definite` (no default; definite can never be cancelled) and a time 30 to 397 days ahead (`--effective-after <rfc3339>` or `--in-days <n>`); Google moves the plan at the first renewal on or after it. Cancel a tentative one before Google Play creates the renewal order (24 to 48 hours before, up to 5 days in some regions). RTDN type 21 fires on schedule, 30-day notice and cancel; the actual move arrives as type 2 with the same purchase token. Guide: https://yasserstudio.github.io/gpc/guide/plan-transitions
 
 ---
 

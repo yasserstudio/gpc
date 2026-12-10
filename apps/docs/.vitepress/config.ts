@@ -174,6 +174,8 @@ function getPageDescription(page: PageData): string {
       "Manage Google Play store media with GPC. Screenshots, feature graphics, icons, and TV banners. Image requirements, bulk sync workflows, localization, CI/CD recipes.",
     "guide/retention-offers.md":
       "Keep subscribers who start to cancel with Google Play retention offers. Cohort vs per-user offers, Google's eligibility rules and selection order, and what happens after a subscriber accepts.",
+    "guide/plan-transitions.md":
+      "Move Google Play subscribers from a student plan to the standard plan at renewal. Catalog setup, tentative vs definite transitions, re-verification, notifications and what changes after the move.",
     "guide/multi-account.md":
       "Manage multiple Google Play developer accounts with GPC profiles. Agency workflows, per-customer CI pipelines, service account key management, permission model, and limitations.",
     "guide/android-cli-interop.md":
@@ -1146,6 +1148,7 @@ ${items}
           items: [
             { text: "Developer Verification", link: "/guide/developer-verification" },
             { text: "Retention Offers", link: "/guide/retention-offers" },
+            { text: "Plan Transitions", link: "/guide/plan-transitions" },
             { text: "Multiple Developer Accounts", link: "/guide/multi-account" },
             { text: "Android CLI Interop", link: "/guide/android-cli-interop" },
           ],
