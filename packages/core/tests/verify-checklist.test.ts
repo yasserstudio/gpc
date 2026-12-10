@@ -126,12 +126,15 @@ describe("buildChecklist", () => {
     expect(result.total).toBe(8);
   });
 
-  it("includes a memory quality step citing the February 2027 thresholds", () => {
+  it("includes a memory quality step citing the February 15, 2027 deadline", () => {
     const result = buildChecklist({ authenticated: true });
     const memory = result.items.find((i) => i.id === "memory-quality-thresholds");
     expect(memory).toBeDefined();
     expect(memory?.status).toBe("cannot-detect");
-    expect(memory?.detail).toContain("February 2027");
+    expect(memory?.detail).toContain("February 15, 2027");
+    expect(memory?.detail).toContain("more than 10 MB of DEX code");
+    expect(memory?.detail).toContain("50 MB");
+    expect(memory?.detail).toContain("paused new installs");
     expect(memory?.detail).toContain("DEX code optimization");
     expect(memory?.detail).toContain("25%");
     expect(memory?.actionUrl).toContain("android-developers.googleblog.com");

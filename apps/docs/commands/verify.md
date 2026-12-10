@@ -37,7 +37,7 @@ gpc verify checklist [options]
 
 Interactive readiness walkthrough. Auto-detects account access, bundle uploads, and Play App Signing enrollment. Prompts for manual steps (identity verification, auto-registration review, additional keys).
 
-The checklist also carries dated policy items you cannot auto-detect: the verification enforcement timeline (September 30, 2026 in four countries, global from January 2027, apps registered by March 1, 2027), the July 15, 2026 app registration mandate, the February 2027 [memory quality requirements](/guide/preflight-deep-dive#play-quality-requirements-landing-in-2027), and the April 2027 Zero-Tap Sign-In requirement (Android Restore Credentials API, games currently exempt).
+The checklist also carries dated policy items you cannot auto-detect: the verification enforcement timeline (September 30, 2026 in four countries, global from January 2027, apps registered by March 1, 2027), the July 15, 2026 app registration mandate, the February 15, 2027 [memory quality requirements](/guide/preflight-deep-dive#play-quality-requirements-landing-in-2027), and the April 2027 Zero-Tap Sign-In requirement (Android Restore Credentials API, games currently exempt).
 
 In non-interactive mode (CI, piped output, `--no-interactive`), all items are shown without prompts and a markdown report is printed.
 
@@ -81,7 +81,7 @@ Have you completed identity verification in Play Console? [y/N]: y
 Have you reviewed the enforcement timeline (Brazil, Indonesia, Singapore, Thailand since September 30, 2026; global from January 2027, apps registered by March 1, 2027)? [y/N]: y
 Have you reviewed your auto-registration results in Play Console? [y/N]: y
 Is every app on your account registered in Play Console? [y/N]: n
-Have you reviewed the February 2027 memory and DEX optimization quality requirements? [y/N]: n
+Have you reviewed the February 15, 2027 memory and DEX optimization quality requirements? [y/N]: n
 Does your sign-in flow implement the Android Restore Credentials API (Zero-Tap Sign-In)? [y/N]: n
 Have you registered all additional signing keys used outside Play? [y/N]: n
 

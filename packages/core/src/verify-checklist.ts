@@ -88,7 +88,7 @@ export function buildChecklist(input: ChecklistInput): ChecklistResult {
     resolveManualStep(
       "memory-quality-thresholds",
       "Memory quality requirements reviewed",
-      "Starting February 2027, apps and games must meet Google Play's dynamic memory, bitmap memory, and DEX code optimization thresholds (at least 25% coverage using R8 or another shrinking tool); apps that miss them may see reduced visibility and publishing capabilities. Review the dynamic memory metrics, out of memory crash filters, and DEX optimization insights in Play Console under Android vitals. Source: " +
+      "From February 15, 2027, apps and games must keep memory usage (anonymous RSS plus swap) and bitmap memory below Google Play's P90 thresholds on phones and tablets, and apps with more than 10 MB of DEX code (games: more than 50 MB) must reach at least 25% DEX code optimization coverage with R8 or another shrinker. Apps that miss them may face reduced visibility, update limits, or paused new installs. Review the dynamic memory metrics, out of memory crash filters, and DEX optimization insights in Play Console under Android vitals. Source: " +
         QUALITY_REQUIREMENTS_ANNOUNCEMENT,
       QUALITY_REQUIREMENTS_ANNOUNCEMENT,
       answers,

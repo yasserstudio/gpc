@@ -23,7 +23,7 @@ Your backend decides who is eligible. Google Play does not verify students. It s
 - The student plan is not the backwards-compatible base plan.
 - Transitions are not supported in India, Israel, Korea and Romania.
 - Set up [RTDN](../commands/rtdn.md) with a backend that reads the subscription after each notification.
-- In your app, use Play Billing Library 9.2.1 or later to read `TransitionPlanDetails`, and show the eligibility rules, the re-verification schedule, and both prices before the purchase. Google requires these disclosures.
+- In your app, use Play Billing Library 9.2.1 or later to read `TransitionPlanDetails`, and show the eligibility rules, the re-verification schedule, and both prices before the purchase. Google's Subscriptions policy requires these disclosures from January 27, 2027 for any subscription with an ongoing eligibility-based discount: the eligibility criteria, how you verify them, and how the price and benefits change when eligibility ends.
 
 ## Set up the catalog
 

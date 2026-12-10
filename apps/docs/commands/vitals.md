@@ -330,7 +330,7 @@ gpc vitals lmk --app com.example.myapp --days 30 --threshold 0.01
 
 ## `vitals memory-rss`
 
-Query the 50th, 75th, 90th, 95th, and 99th percentiles of anonymous RSS plus swap memory usage. This is one of the dynamic-memory signals Google uses for its February 2027 app-quality requirements. The Reporting API supports daily aggregation only. `--threshold` evaluates the P90 metric used by Google's requirement.
+Query the 50th, 75th, 90th, 95th, and 99th percentiles of anonymous RSS plus swap memory usage. This is one of the dynamic-memory signals Google uses for its February 15, 2027 app-quality requirements. The Reporting API supports daily aggregation only. `--threshold` evaluates the P90 metric used by Google's requirement.
 
 ```bash
 gpc vitals memory-rss --app com.example.myapp --days 30

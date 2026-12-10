@@ -343,7 +343,7 @@ export function registerVerifyCommand(program: Command): void {
           {
             id: "memory-quality-thresholds",
             question:
-              "Have you reviewed the February 2027 memory and DEX optimization quality requirements?",
+              "Have you reviewed the February 15, 2027 memory and DEX optimization quality requirements?",
           },
           {
             id: "restore-credentials",
