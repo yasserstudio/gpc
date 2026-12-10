@@ -6389,6 +6389,118 @@ describe("updateTrackConfig", () => {
     const release = client.tracks.update.mock.calls[0][3];
     expect(release.versionCodes).toEqual(["100", "200", "300"]);
   });
+
+  it("sends userFraction 1 as a full release: completed, no fraction", async () => {
+    const client = mockClient();
+    await updateTrackConfig(client, "com.example", "production", {
+      versionCodes: ["100"],
+      userFraction: 1,
+    });
+    const release = client.tracks.update.mock.calls[0][3];
+    expect(release.status).toBe("completed");
+    expect(release).not.toHaveProperty("userFraction");
+  });
+
+  it("sends nested completed + userFraction 1 without the fraction", async () => {
+    const client = mockClient();
+    await updateTrackConfig(client, "com.example", "production", {
+      releases: [{ versionCodes: [100], status: "completed", userFraction: 1 }],
+    });
+    const release = client.tracks.update.mock.calls[0][3];
+    expect(release.status).toBe("completed");
+    expect(release).not.toHaveProperty("userFraction");
+  });
+
+  it("defaults a staged fraction without status to inProgress", async () => {
+    const client = mockClient();
+    await updateTrackConfig(client, "com.example", "beta", {
+      versionCodes: ["100"],
+      userFraction: 0.1,
+    });
+    const release = client.tracks.update.mock.calls[0][3];
+    expect(release.status).toBe("inProgress");
+    expect(release.userFraction).toBe(0.1);
+  });
+
+  it("keeps a status given without a fraction (e.g. draft)", async () => {
+    const client = mockClient();
+    await updateTrackConfig(client, "com.example", "beta", {
+      versionCodes: ["100"],
+      status: "draft",
+    });
+    const release = client.tracks.update.mock.calls[0][3];
+    expect(release.status).toBe("draft");
+    expect(release).not.toHaveProperty("userFraction");
+  });
+
+  it("rejects a conflicting status before opening an edit", async () => {
+    const client = mockClient();
+    await expect(
+      updateTrackConfig(client, "com.example", "production", {
+        versionCodes: ["100"],
+        status: "inProgress",
+        userFraction: 1,
+      }),
+    ).rejects.toMatchObject({ code: "RELEASE_STATUS_CONFLICT", exitCode: 2 });
+    expect(client.edits.insert).not.toHaveBeenCalled();
+  });
+
+  it("keeps halted with or without a staged fraction", async () => {
+    for (const [userFraction, expected] of [
+      [undefined, undefined],
+      [0.2, 0.2],
+    ] as const) {
+      const client = mockClient();
+      await updateTrackConfig(client, "com.example", "beta", {
+        versionCodes: ["100"],
+        status: "halted",
+        ...(userFraction !== undefined && { userFraction }),
+      });
+      const release = client.tracks.update.mock.calls[0][3];
+      expect(release.status).toBe("halted");
+      expect(release.userFraction).toBe(expected);
+    }
+  });
+
+  it("accepts a numeric-string fraction from the JSON file", async () => {
+    const client = mockClient();
+    await updateTrackConfig(client, "com.example", "beta", {
+      versionCodes: ["100"],
+      userFraction: "0.1",
+    });
+    const release = client.tracks.update.mock.calls[0][3];
+    expect(release.status).toBe("inProgress");
+    expect(release.userFraction).toBe(0.1);
+  });
+
+  it("phrases rollout errors in terms of the JSON file, not upload flags", async () => {
+    const client = mockClient();
+    const err = await updateTrackConfig(client, "com.example", "production", {
+      versionCodes: ["100"],
+      status: "inProgress",
+      userFraction: 1,
+    }).catch((e: unknown) => e as { suggestion?: string });
+    expect(err.suggestion).toMatch(/"status"/);
+    expect(err.suggestion).not.toMatch(/--status|--rollout/);
+  });
+
+  it("checks versionCodes before opening an edit", async () => {
+    const client = mockClient();
+    await expect(
+      updateTrackConfig(client, "com.example", "beta", { userFraction: 0.1 }),
+    ).rejects.toMatchObject({ code: "TRACK_MISSING_VERSION_CODES" });
+    expect(client.edits.insert).not.toHaveBeenCalled();
+  });
+
+  it("rejects an out-of-range or non-numeric fraction before opening an edit", async () => {
+    for (const userFraction of [1.5, -0.1, "", "abc", true]) {
+      const client = mockClient();
+      await expect(
+        updateTrackConfig(client, "com.example", "beta", { versionCodes: ["100"], userFraction }),
+      ).rejects.toMatchObject({ code: "RELEASE_INVALID_FRACTION", exitCode: 2 });
+      expect(client.edits.insert).not.toHaveBeenCalled();
+    }
+  });
 });
 
 // ---------------------------------------------------------------------------

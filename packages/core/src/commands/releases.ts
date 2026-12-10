@@ -711,6 +711,42 @@ export async function createTrack(
   }
 }
 
+/**
+ * The releases-upload status/fraction rules applied to a `tracks update` JSON
+ * file: a numeric string is read as a number (Google's JSON accepts both),
+ * anything else non-numeric is refused, and errors speak in JSON fields since
+ * the command has no --status or --rollout flag.
+ */
+function resolveTrackFileRollout(
+  rawFraction: unknown,
+  rawStatus: unknown,
+): ReturnType<typeof resolveReleaseRollout> {
+  const fraction =
+    typeof rawFraction === "string" && rawFraction.trim() !== ""
+      ? Number(rawFraction)
+      : rawFraction;
+  const status = typeof rawStatus === "string" ? rawStatus : undefined;
+  // NaN (from "abc") is falsy and would otherwise read as "no fraction".
+  if (fraction !== undefined && (typeof fraction !== "number" || Number.isNaN(fraction))) {
+    throw new GpcError(
+      `userFraction must be a number between 0 and 1 (got: ${JSON.stringify(rawFraction)})`,
+      "RELEASE_INVALID_FRACTION",
+      2,
+      'Set "userFraction" to a decimal such as 0.1 for 10%, or remove it to release to all users.',
+    );
+  }
+  try {
+    return resolveReleaseRollout(fraction, status);
+  } catch (error) {
+    if (!(error instanceof GpcError)) throw error;
+    const suggestion =
+      error.code === "RELEASE_STATUS_CONFLICT"
+        ? 'Use "status": "completed" (or omit "status") with "userFraction": 1, and "inProgress" or "halted" with a fraction below 1.'
+        : 'Set "userFraction" to a decimal such as 0.1 for 10%, or remove it to release to all users.';
+    throw new GpcError(error.message, error.code, error.exitCode, suggestion);
+  }
+}
+
 export async function updateTrackConfig(
   client: PlayApiClient,
   packageName: string,
@@ -727,32 +763,30 @@ export async function updateTrackConfig(
     );
   }
 
+  // Support both flat config and nested track-shaped JSON (releases[0].*)
+  const nested =
+    Array.isArray(config["releases"]) && config["releases"].length > 0
+      ? (config["releases"] as Record<string, unknown>[])[0]
+      : undefined;
+  const pick = (key: string) => nested?.[key] ?? config[key];
+
+  const rawCodes = pick("versionCodes") as (string | number)[] | undefined;
+  if (!rawCodes || rawCodes.length === 0) {
+    throw new GpcError(
+      "versionCodes must not be empty — refusing to update track with no versions",
+      "TRACK_MISSING_VERSION_CODES",
+      2,
+      "Provide at least one versionCode in the config file.",
+    );
+  }
+  const versionCodes = rawCodes.map(String);
+  const rollout = resolveTrackFileRollout(pick("userFraction"), pick("status"));
+
   const edit = await client.edits.insert(packageName);
   try {
-    // Support both flat config and nested track-shaped JSON (releases[0].*)
-    const nested =
-      Array.isArray(config["releases"]) && config["releases"].length > 0
-        ? (config["releases"] as Record<string, unknown>[])[0]
-        : undefined;
-    const pick = (key: string) => nested?.[key] ?? config[key];
-
-    const rawCodes = pick("versionCodes") as (string | number)[] | undefined;
-    if (!rawCodes || rawCodes.length === 0) {
-      throw new GpcError(
-        "versionCodes must not be empty — refusing to update track with no versions",
-        "TRACK_MISSING_VERSION_CODES",
-        2,
-        "Provide at least one versionCode in the config file.",
-      );
-    }
-    const versionCodes = rawCodes.map(String);
-
-    const release: Release = {
-      versionCodes,
-      status: ((pick("status") as string) || "completed") as Release["status"],
-    };
-    if (pick("userFraction") !== undefined) {
-      release.userFraction = pick("userFraction") as number;
+    const release: Release = { versionCodes, status: rollout.status };
+    if (rollout.userFraction !== undefined) {
+      release.userFraction = rollout.userFraction;
     }
     if (pick("releaseNotes")) {
       release.releaseNotes = pick("releaseNotes") as { language: string; text: string }[];

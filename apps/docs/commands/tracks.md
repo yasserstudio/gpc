@@ -108,13 +108,30 @@ Preview without applying:
 gpc tracks update beta --app com.example.myapp --file track-config.json --dry-run
 ```
 
+The file is either a flat release or a track-shaped object whose first `releases[]` entry is used:
+
+```json
+{ "versionCodes": ["142"], "userFraction": 0.1 }
+```
+
+`status` and `userFraction` follow the same rules as `releases upload --rollout`, checked before any edit is opened:
+
+- A `userFraction` below 1 with no `status` is a staged rollout (`inProgress`). A numeric string such as `"0.1"` is read as a number.
+- A `userFraction` of `1` is a full release: GPC sends `completed` with no fraction, because Google rejects a fraction of 1.
+- No `userFraction` (or `0`) and no `status` means `completed`.
+- `versionCodes` must list at least one version (`TRACK_MISSING_VERSION_CODES`).
+- A conflicting pair (for example `"status": "inProgress"` with `"userFraction": 1`) fails with `RELEASE_STATUS_CONFLICT`. A fraction above 1, below 0, or not a number fails with `RELEASE_INVALID_FRACTION`. Both exit 2.
+
+`--dry-run` does not read the file, so it does not run these checks.
+
 ## Errors
 
-| Exit Code | Meaning                                          |
-| --------- | ------------------------------------------------ |
-| 2         | Invalid track name or missing required arguments |
-| 3         | Authentication failure                           |
-| 4         | API error (e.g., track not found, edit conflict) |
+| Exit Code | Meaning                                                                                                   |
+| --------- | --------------------------------------------------------------------------------------------------------- |
+| 2         | Invalid track name or missing required arguments                                                          |
+| 2         | `RELEASE_STATUS_CONFLICT`, `RELEASE_INVALID_FRACTION` or `TRACK_MISSING_VERSION_CODES` from the JSON file |
+| 3         | Authentication failure                                                                                    |
+| 4         | API error (e.g., track not found, edit conflict)                                                          |
 
 ## Related
 
