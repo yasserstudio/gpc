@@ -176,25 +176,25 @@ The Edits resource is the transactional wrapper for most write operations. Edits
 
 ## Purchases
 
-| API Endpoint                                         | Method | GPC Command                                                           |
-| ---------------------------------------------------- | ------ | --------------------------------------------------------------------- |
-| `purchases.products.get`                             | GET    | `gpc purchases get <product-id> <token>`                              |
-| `purchases.products.acknowledge`                     | POST   | `gpc purchases acknowledge <token>`                                   |
-| `purchases.products.consume`                         | POST   | `gpc purchases consume <token>`                                       |
-| `purchases.subscriptions.get`                        | GET    | `gpc purchases subscription get <token>`                              |
-| `purchases.subscriptions.acknowledge`                | POST   | (via SDK)                                                             |
-| `purchases.subscriptions.cancel`                     | POST   | `gpc purchases subscription cancel <token>`                           |
-| `purchases.subscriptions.defer`                      | POST   | `gpc purchases subscription defer <token>`                            |
-| `purchases.subscriptionsv2.get`                      | GET    | `gpc purchases subscription get <token>`                              |
-| `purchases.subscriptionsv2.revoke`                   | POST   | `gpc purchases subscription revoke <token>`                           |
-| `purchases.subscriptionsv2.cancel`                   | POST   | `gpc purchases subscription cancel-v2 <token>`                        |
-| `purchases.subscriptionsv2.defer`                    | POST   | `gpc purchases subscription defer-v2 <token>`                         |
-| `purchases.subscriptionsv2.activateOfferTargeting`   | POST   | `gpc purchases subscription target-offer <token>`                     |
-| `purchases.subscriptionsv2.deactivateOfferTargeting` | POST   | `gpc purchases subscription untarget-offer <token>`                   |
-| `purchases.subscriptionsv2.cancelPlanTransition`     | POST   | `gpc purchases subscription cancel-transition <token>` (experimental) |
-| `purchases.subscriptionsv2.schedulePlanTransition`   | POST   | (via SDK, experimental)                                               |
-| `purchases.productsv2.get`                           | GET    | `gpc purchases product get-v2 <id> <token>`                           |
-| `purchases.voidedpurchases.list`                     | GET    | `gpc purchases voided list`                                           |
+| API Endpoint                                         | Method | GPC Command                                                             |
+| ---------------------------------------------------- | ------ | ----------------------------------------------------------------------- |
+| `purchases.products.get`                             | GET    | `gpc purchases get <product-id> <token>`                                |
+| `purchases.products.acknowledge`                     | POST   | `gpc purchases acknowledge <token>`                                     |
+| `purchases.products.consume`                         | POST   | `gpc purchases consume <token>`                                         |
+| `purchases.subscriptions.get`                        | GET    | `gpc purchases subscription get <token>`                                |
+| `purchases.subscriptions.acknowledge`                | POST   | (via SDK)                                                               |
+| `purchases.subscriptions.cancel`                     | POST   | `gpc purchases subscription cancel <token>`                             |
+| `purchases.subscriptions.defer`                      | POST   | `gpc purchases subscription defer <token>`                              |
+| `purchases.subscriptionsv2.get`                      | GET    | `gpc purchases subscription get <token>`                                |
+| `purchases.subscriptionsv2.revoke`                   | POST   | `gpc purchases subscription revoke <token>`                             |
+| `purchases.subscriptionsv2.cancel`                   | POST   | `gpc purchases subscription cancel-v2 <token>`                          |
+| `purchases.subscriptionsv2.defer`                    | POST   | `gpc purchases subscription defer-v2 <token>`                           |
+| `purchases.subscriptionsv2.activateOfferTargeting`   | POST   | `gpc purchases subscription target-offer <token>`                       |
+| `purchases.subscriptionsv2.deactivateOfferTargeting` | POST   | `gpc purchases subscription untarget-offer <token>`                     |
+| `purchases.subscriptionsv2.cancelPlanTransition`     | POST   | `gpc purchases subscription cancel-transition <token>` (experimental)   |
+| `purchases.subscriptionsv2.schedulePlanTransition`   | POST   | `gpc purchases subscription schedule-transition <token>` (experimental) |
+| `purchases.productsv2.get`                           | GET    | `gpc purchases product get-v2 <id> <token>`                             |
+| `purchases.voidedpurchases.list`                     | GET    | `gpc purchases voided list`                                             |
 
 ## Orders
 

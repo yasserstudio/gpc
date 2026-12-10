@@ -10,6 +10,8 @@ import type {
   Order,
   ConsumptionUsageEvent,
   RefundPreference,
+  PlanTransitionDetails,
+  SchedulePlanTransitionRequest,
 } from "@gpc-cli/api";
 import { PlayApiError } from "@gpc-cli/api";
 import { googleErrorText } from "../utils/google-error.js";
@@ -312,7 +314,7 @@ export async function cancelSubscriptionV2(
   );
 }
 
-// --- Plan transitions (rev 20261119, experimental) ---
+// --- Plan transitions (Google guide, Dec 8 2026) ---
 
 /**
  * Trim and require a subscription product id. Exported so the CLI checks it
@@ -332,10 +334,12 @@ export function normalizeProductId(productId: string): string {
 }
 
 /**
- * Cancel a plan transition that is still in progress: a scheduled move to the
- * transition target base plan (`BasePlan.transitionTargetConfig`). Google documents no errors for this
- * method, so only an etag mismatch is mapped; anything else passes through
- * with Google's message. TODO(T11): record real responses.
+ * Cancel a tentative plan transition that has not taken effect: a scheduled
+ * move to the transition target base plan (`BasePlan.transitionTargetConfig`).
+ * Definite transitions cannot be cancelled, and a tentative one only until
+ * Google Play creates the renewal order (24 to 48 hours before). Google
+ * documents only the stale-etag response (400 FAILED_PRECONDITION); anything
+ * else passes through with Google's message. TODO(T11): record real responses.
  */
 export async function cancelPlanTransition(
   client: PlayApiClient,
@@ -347,12 +351,273 @@ export async function cancelPlanTransition(
   validatePackageName(packageName);
   const id = normalizeProductId(productId);
   const checkedEtag = normalizeSubscriptionEtag(etag);
-  return withEtagGuard(checkedEtag, () =>
+  await withTransitionGuard(checkedEtag, () =>
     client.purchases.cancelPlanTransition(packageName, token, {
       productId: id,
       ...(checkedEtag && { etag: checkedEtag }),
     }),
   );
+}
+
+const TRANSITION_CANCEL_WINDOW =
+  "until Google Play creates the renewal order, 24 to 48 hours before the switch (up to 5 days in some regions)";
+
+/**
+ * Google answers 400 FAILED_PRECONDITION for a stale etag, and documents no
+ * other error for these methods. The same status can also mean the transition
+ * can no longer change (definite, or the renewal order exists), so the code
+ * names both causes rather than guessing. TODO(T11): split once real
+ * responses are recorded.
+ */
+async function withTransitionGuard<T>(
+  etag: string | undefined,
+  call: () => Promise<T>,
+): Promise<T> {
+  try {
+    return await call();
+  } catch (error) {
+    if (!(error instanceof PlayApiError)) throw error;
+    const googleText = googleErrorText(error);
+    if (error.statusCode === 400 && /\bFAILED_PRECONDITION\b/.test(googleText)) {
+      throw new PlayApiError(
+        "Google refused the plan transition change: the subscription is not in the state this request expects.",
+        "TRANSITION_PRECONDITION_FAILED",
+        error.statusCode,
+        `${etag ? "The etag you passed may be stale: read the current one with gpc purchases subscription get <token> --output json, check the state, then retry. " : ""}A definite transition can never be cancelled, and a tentative one only ${TRANSITION_CANCEL_WINDOW}.`,
+        googleText,
+      );
+    }
+    if (etag && isEtagMismatch(error.statusCode, googleText)) {
+      throw new PlayApiError(
+        "Google rejected this request: the subscription no longer matches the etag you passed.",
+        "SUBSCRIPTION_ETAG_MISMATCH",
+        error.statusCode,
+        "Re-run gpc purchases subscription get <token> and check its state before retrying with the current etag. If an earlier attempt timed out, it may already have been applied.",
+        googleText,
+      );
+    }
+    throw error;
+  }
+}
+
+const DAY_MS = 86_400_000;
+/** Google: at least 30 and at most 397 days after the request arrives. */
+const TRANSITION_MIN_DAYS = 30;
+const TRANSITION_MAX_DAYS = 397;
+/** --in-days edges are pulled this far inside the window, to survive request latency. */
+const TRANSITION_EDGE_MARGIN_MS = 5 * 60_000;
+
+export type PlanTransitionMode = "tentative" | "definite";
+
+export interface PlanTransitionScheduleInput {
+  /** The subscription product on the purchase (lineItems[].productId). */
+  productId: string;
+  /** Required: tentative (can be cancelled) or definite (cannot). No default. */
+  mode: string | undefined;
+  /** RFC 3339 with a zone. Exactly one of effectiveAfter or inDays. */
+  effectiveAfter?: string;
+  /** Whole days from now, 30 to 397. */
+  inDays?: string | number;
+  /** Sent as given; never filled in from GPC's own read. */
+  etag?: string;
+}
+
+export interface PlanTransitionScheduleResult {
+  /** The request body GPC sent. */
+  request: SchedulePlanTransitionRequest;
+  /** Google's response: the target plan and, once scheduled, transitionInfo. */
+  planTransitionDetails?: PlanTransitionDetails;
+}
+
+function transitionTimeError(code: string, message: string, suggestion: string): GpcError {
+  return new GpcError(message, code, 2, suggestion);
+}
+
+const TRANSITION_TIME_HINT =
+  "Pass --effective-after <RFC 3339 time, e.g. 2027-09-01T00:00:00Z> or --in-days <30-397>.";
+
+function resolveEarliestTransitionTime(input: PlanTransitionScheduleInput, now: number): string {
+  const hasTime = input.effectiveAfter !== undefined;
+  const hasDays = input.inDays !== undefined;
+  if (!hasTime && !hasDays) {
+    throw transitionTimeError(
+      "TRANSITION_TIME_REQUIRED",
+      "A transition time is required.",
+      TRANSITION_TIME_HINT,
+    );
+  }
+  if (hasTime && hasDays) {
+    throw transitionTimeError(
+      "TRANSITION_TIME_CONFLICT",
+      "Pass only one of --effective-after or --in-days.",
+      TRANSITION_TIME_HINT,
+    );
+  }
+  const min = now + TRANSITION_MIN_DAYS * DAY_MS;
+  const max = now + TRANSITION_MAX_DAYS * DAY_MS;
+  const range = `Google requires ${TRANSITION_MIN_DAYS} to ${TRANSITION_MAX_DAYS} days ahead: between ${new Date(min).toISOString()} and ${new Date(max).toISOString()}.`;
+
+  if (hasDays) {
+    const raw = String(input.inDays).trim();
+    if (!/^\d+$/.test(raw)) {
+      throw transitionTimeError(
+        "TRANSITION_TIME_INVALID",
+        `--in-days "${input.inDays}" is not a whole number of days.`,
+        `Use a whole number from ${TRANSITION_MIN_DAYS} to ${TRANSITION_MAX_DAYS}, for example --in-days 365.`,
+      );
+    }
+    const days = Number(raw);
+    if (days < TRANSITION_MIN_DAYS || days > TRANSITION_MAX_DAYS) {
+      throw transitionTimeError(
+        "TRANSITION_TIME_OUT_OF_RANGE",
+        `--in-days ${days} gives ${new Date(now + days * DAY_MS).toISOString()}, outside Google's window.`,
+        range,
+      );
+    }
+    const at = Math.min(
+      Math.max(now + days * DAY_MS, min + TRANSITION_EDGE_MARGIN_MS),
+      max - TRANSITION_EDGE_MARGIN_MS,
+    );
+    return new Date(at).toISOString();
+  }
+
+  const parsed = parseRfc3339(String(input.effectiveAfter));
+  if (!parsed) {
+    throw transitionTimeError(
+      "TRANSITION_TIME_INVALID",
+      `--effective-after "${input.effectiveAfter}" is not a valid date and time with a time zone.`,
+      "Use a full RFC 3339 timestamp, for example --effective-after 2027-09-01T00:00:00Z.",
+    );
+  }
+  if (parsed.getTime() < min || parsed.getTime() > max) {
+    throw transitionTimeError(
+      "TRANSITION_TIME_OUT_OF_RANGE",
+      `--effective-after ${parsed.toISOString()} is outside Google's window.`,
+      range,
+    );
+  }
+  return parsed.toISOString();
+}
+
+function normalizeTransitionMode(mode: string | undefined): PlanTransitionMode {
+  const value = mode?.trim().toLowerCase();
+  if (value === "tentative" || value === "definite") return value;
+  const missing = mode === undefined || !mode.trim();
+  throw new GpcError(
+    missing
+      ? "A transition mode is required."
+      : `Transition mode "${mode}" is not tentative or definite.`,
+    missing ? "TRANSITION_MODE_REQUIRED" : "TRANSITION_MODE_INVALID",
+    2,
+    `Pass --mode tentative (you can cancel it ${TRANSITION_CANCEL_WINDOW}) or --mode definite (it can never be cancelled).`,
+  );
+}
+
+/**
+ * Check the input and build the schedulePlanTransition body, with no request.
+ * Exported so the CLI checks it before a dry run or a confirmation prompt.
+ */
+export function buildSchedulePlanTransitionRequest(
+  input: PlanTransitionScheduleInput,
+  now: number = Date.now(),
+): SchedulePlanTransitionRequest {
+  const productId = normalizeProductId(input.productId);
+  const mode = normalizeTransitionMode(input.mode);
+  const earliestTransitionEffectiveTime = resolveEarliestTransitionTime(input, now);
+  const etag = normalizeSubscriptionEtag(input.etag);
+  return {
+    productId,
+    earliestTransitionEffectiveTime,
+    ...(mode === "tentative" ? { tentativeTransition: {} } : { definiteTransition: {} }),
+    ...(etag && { etag }),
+  };
+}
+
+/**
+ * Schedule a move to the base plan's transition target. Takes the request
+ * built by buildSchedulePlanTransitionRequest, so the time sent is the time the
+ * caller confirmed; it is checked again here. Reads the purchase first so the
+ * cases Google rejects without a documented error get a clear one: the product
+ * is not on the purchase, its base plan has no transition target, a transition
+ * is already scheduled or in progress, or the purchase already transitioned
+ * (Google allows one per purchase).
+ */
+export async function schedulePlanTransition(
+  client: PlayApiClient,
+  packageName: string,
+  token: string,
+  request: SchedulePlanTransitionRequest,
+): Promise<PlanTransitionScheduleResult> {
+  validatePackageName(packageName);
+  const checked = recheckScheduleRequest(request);
+  const sub = await client.purchases.getSubscriptionV2(packageName, token);
+  assertTransitionCanBeScheduled(sub, checked.productId);
+
+  const response = await withTransitionGuard(checked.etag, () =>
+    client.purchases.schedulePlanTransition(packageName, token, checked),
+  );
+  return { request: checked, planTransitionDetails: response.planTransitionDetails };
+}
+
+function recheckScheduleRequest(
+  request: SchedulePlanTransitionRequest,
+): SchedulePlanTransitionRequest {
+  const tentative = request.tentativeTransition !== undefined;
+  const definite = request.definiteTransition !== undefined;
+  return buildSchedulePlanTransitionRequest({
+    productId: request.productId,
+    // Both or neither set: an invalid mode, reported as such.
+    mode:
+      tentative === definite
+        ? tentative
+          ? "both"
+          : undefined
+        : tentative
+          ? "tentative"
+          : "definite",
+    effectiveAfter: request.earliestTransitionEffectiveTime,
+    etag: request.etag,
+  });
+}
+
+function assertTransitionCanBeScheduled(sub: SubscriptionPurchaseV2, productId: string): void {
+  const item = sub.lineItems?.find((li) => li.productId === productId);
+  if (!item) {
+    throw new GpcError(
+      `This purchase token has no subscription "${productId}".`,
+      "SUBSCRIPTION_LINE_ITEM_NOT_FOUND",
+      2,
+      "Check --product-id. To see the IDs on this token, run gpc purchases subscription get <token> --output json and read lineItems[].productId.",
+    );
+  }
+  const details = item.autoRenewingPlan?.planTransitionDetails;
+  if (!details) {
+    throw new GpcError(
+      `Subscription "${productId}" on this purchase has no transition target, so there is nothing to schedule.`,
+      "TRANSITION_TARGET_MISSING",
+      4,
+      "A base plan's transition target (transitionTargetConfig) applies only to purchases made after it was set, so this subscriber cannot be moved; setting it now covers new purchases. Prepaid plans cannot transition.",
+    );
+  }
+  const state = details.transitionInfo?.transitionState;
+  const target = [details.productId, details.basePlanId].filter(Boolean).join("/");
+  if (state === "SCHEDULED" || state === "IN_PROGRESS") {
+    const when = details.transitionInfo?.expectedTransitionTime;
+    throw new GpcError(
+      `A transition to ${target || "the target plan"} is already ${state === "SCHEDULED" ? "scheduled" : "in progress"}${when ? ` for ${when}` : ""}.`,
+      "TRANSITION_ALREADY_SCHEDULED",
+      4,
+      "A purchase can have one transition at a time. To change the date of a tentative transition, run gpc purchases subscription cancel-transition first, then schedule again.",
+    );
+  }
+  if (state === "COMPLETED") {
+    throw new GpcError(
+      `This purchase already transitioned${target ? ` to ${target}` : ""}.`,
+      "TRANSITION_ALREADY_COMPLETED",
+      4,
+      "Google allows one plan transition per purchase.",
+    );
+  }
 }
 
 // --- Etag guard (cancel/revoke, Nov 2026) ---

@@ -267,6 +267,11 @@ export {
   parseSubscriptionExpiry,
   normalizeProductId,
   cancelPlanTransition,
+  buildSchedulePlanTransitionRequest,
+  schedulePlanTransition,
+  type PlanTransitionMode,
+  type PlanTransitionScheduleInput,
+  type PlanTransitionScheduleResult,
 } from "./commands/purchases.js";
 export { convertRegionPrices } from "./commands/pricing.js";
 export {

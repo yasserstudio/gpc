@@ -118,7 +118,7 @@ Only in Google Play subscription management, in the Play Store app and on the we
    gpc purchases subscription get "<purchase-token>" --app com.example.app
    ```
 
-   The table output shows a `planTransition` row, for example `IN_PROGRESS winback-50 at 2026-12-15T10:00:00Z`. In JSON it is `lineItems[].autoRenewingPlan.planTransitionDetails`.
+   The table output shows a `planTransition` row, for example `IN_PROGRESS winback-50`, and a `transitionAt` row with the expected time. In JSON it is `lineItems[].autoRenewingPlan.planTransitionDetails`.
 
 3. The discount starts at the next renewal, not when the subscriber accepts. Google then sends `SUBSCRIPTION_RENEWED` (type 2), the transition row disappears, and the line item's offer is the retention offer.
 

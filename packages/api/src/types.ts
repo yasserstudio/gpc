@@ -1137,8 +1137,9 @@ export interface CancelPlanTransitionRequest {
  * Request body for purchases.subscriptionsv2.schedulePlanTransition (rev 20261119).
  *
  * The request has no field naming the plan to move to: the target is set on
- * the base plan, in `BasePlan.transitionTargetConfig`. GPC exposes this method
- * for SDK users only; there is no CLI command for it.
+ * the base plan, in `BasePlan.transitionTargetConfig`. Google requires
+ * earliestTransitionEffectiveTime 30 to 397 days after the request, and one
+ * transition per purchase. CLI: `gpc purchases subscription schedule-transition`.
  */
 export interface SchedulePlanTransitionRequest {
   /** Required. The subscription product the transition is scheduled for. */

@@ -21,6 +21,8 @@ import {
   parseSubscriptionExpiry,
   normalizeProductId,
   cancelPlanTransition,
+  buildSchedulePlanTransitionRequest,
+  schedulePlanTransition,
   deferSubscriptionPurchase,
   deferSubscriptionV2,
   revokeSubscriptionPurchase,
@@ -165,9 +167,10 @@ export function registerPurchasesCommands(program: Command): void {
         const targeted = (lineItems ?? []).flatMap(
           (li) => (li["developerTargetedOffers"] as DeveloperTargetedOffer[] | undefined) ?? [],
         );
-        const transitions = (result.lineItems ?? []).flatMap(
-          (li) => li.autoRenewingPlan?.planTransitionDetails ?? [],
-        );
+        const transitions = (result.lineItems ?? []).flatMap((li) => {
+          const details = li.autoRenewingPlan?.planTransitionDetails;
+          return details ? [describeTransition(details, li.productId)] : [];
+        });
         const row: Record<string, unknown> = {
           subscriptionState: r["subscriptionState"] || "-",
           startTime: r["startTime"] || "-",
@@ -182,8 +185,15 @@ export function registerPurchasesCommands(program: Command): void {
               .map((o) => `${o.offerId ?? "?"} (activated ${o.activateTime ?? "?"})`)
               .join(", "),
           }),
+          // Three columns, not one: table cells are cut at 60 characters.
           ...(transitions.length > 0 && {
-            planTransition: transitions.map(describeTransition).join(", "),
+            planTransition: transitions.map((x) => x.target).join(", "),
+          }),
+          ...(transitions.some((x) => x.at) && {
+            transitionAt: transitions.map((x) => x.at ?? "-").join(", "),
+          }),
+          ...(transitions.some((x) => x.price) && {
+            transitionPrice: transitions.map((x) => x.price ?? "-").join(", "),
           }),
         };
         console.log(formatOutput(row, format));
@@ -781,7 +791,7 @@ export function registerPurchasesCommands(program: Command): void {
   sub
     .command("cancel-transition <token>")
     .description(
-      "Cancel a pending move to another base plan. The subscriber stays on the current plan (experimental)",
+      "Cancel a tentative move to another base plan before Google Play creates the renewal order. The subscriber stays on the current plan (experimental)",
     )
     .requiredOption("--product-id <id>", "Subscription product of this purchase")
     .option("--etag <etag>", ETAG_HELP)
@@ -821,6 +831,101 @@ export function registerPurchasesCommands(program: Command): void {
         console.log("Pending plan change cancelled. The subscriber stays on the current plan.");
       }
     });
+
+  sub
+    .command("schedule-transition <token>")
+    .description(
+      "Schedule a move to the base plan's transition target (for example student to standard) at the first renewal on or after a time (experimental)",
+    )
+    .requiredOption("--product-id <id>", "Subscription product of this purchase")
+    .option(
+      "--mode <mode>",
+      "Required: tentative (can be cancelled) or definite (can never be cancelled)",
+    )
+    .option(
+      "--effective-after <time>",
+      "Earliest switch time, RFC 3339 with a zone (30 to 397 days ahead)",
+    )
+    .option("--in-days <n>", "Earliest switch time as whole days from now (30 to 397)")
+    .option("--etag <etag>", ETAG_HELP)
+    .action(
+      async (
+        token: string,
+        options: {
+          productId: string;
+          mode?: string;
+          effectiveAfter?: string;
+          inDays?: string;
+          etag?: string;
+        },
+      ) => {
+        const config = await loadConfig();
+        const packageName = resolvePackageName(program.opts()["app"], config);
+        const format = getOutputFormat(program, config);
+        // Checks everything that needs no request, before a dry run or a prompt.
+        const request = buildSchedulePlanTransitionRequest({ ...options, mode: options.mode });
+        const mode = request.definiteTransition ? "definite" : "tentative";
+
+        if (isDryRun(program)) {
+          printDryRun(
+            {
+              command: "purchases subscription schedule-transition",
+              action: "schedule plan transition",
+              target: shortToken(token),
+              details: {
+                productId: request.productId,
+                mode,
+                earliestTransitionEffectiveTime: request.earliestTransitionEffectiveTime,
+                ...(request.etag && { etag: request.etag }),
+              },
+            },
+            format,
+            formatOutput,
+          );
+          return;
+        }
+
+        await requireMoneyConfirm(
+          `Schedule a ${mode} move to the base plan's transition target for this subscription (product ${request.productId}), at the first renewal on or after ${request.earliestTransitionEffectiveTime}? ${
+            mode === "definite"
+              ? "A definite transition can never be cancelled."
+              : "You can cancel it until Google Play creates the renewal order, 24 to 48 hours before the switch (up to 5 days in some regions)."
+          }`,
+          program,
+          "This changes what the subscriber pays.",
+        );
+
+        const client = await getClient(config);
+        // The confirmed request is sent as is, so the time cannot drift while the prompt waits.
+        const result = await schedulePlanTransition(client, packageName, token, request);
+        const details = result.planTransitionDetails;
+
+        if (format === "json") {
+          console.log(
+            formatOutput(
+              {
+                productId: result.request.productId,
+                mode,
+                earliestTransitionEffectiveTime: result.request.earliestTransitionEffectiveTime,
+                planTransitionDetails: details,
+              },
+              format,
+            ),
+          );
+          return;
+        }
+        const target = [details?.productId, details?.basePlanId].filter(Boolean).join("/");
+        const state = details?.transitionInfo?.transitionState;
+        const expected = details?.transitionInfo?.expectedTransitionTime;
+        console.log(
+          `${mode === "definite" ? "Definite" : "Tentative"} transition ${state ?? "scheduled"}${target ? ` to ${target}` : ""}${
+            expected
+              ? `, expected at ${expected} (the first renewal on or after ${result.request.earliestTransitionEffectiveTime})`
+              : ""
+          }. Google Play sends RTDN 21 now and emails the subscriber 30 days before the switch.`,
+        );
+      },
+    );
 
   sub
     .command("defer-v2 <token>")
@@ -868,13 +973,25 @@ export function registerPurchasesCommands(program: Command): void {
 }
 
 /**
- * "IN_PROGRESS retention-50off-2m at 2026-12-15T10:00:00Z": state, target
- * offer (or base plan when the target is not an offer) and expected time,
- * short enough for a table cell.
+ * One planTransition row entry. Google reports a base plan's transition target
+ * even before anything is scheduled (no transitionInfo); that reads as
+ * "target ... (not scheduled)". The product is named only when it differs
+ * from the purchase's own.
  */
-function describeTransition(t: PlanTransitionDetails): string {
-  const state = t.transitionInfo?.transitionState ?? "-";
-  const target = t.offerId ?? t.basePlanId ?? "?";
-  const when = t.transitionInfo?.expectedTransitionTime;
-  return `${state} ${target}${when ? ` at ${when}` : ""}`;
+function describeTransition(
+  t: PlanTransitionDetails,
+  sourceProductId?: string,
+): { target: string; at?: string; price?: string } {
+  const name = t.offerId ?? t.basePlanId ?? "?";
+  const target = t.productId && t.productId !== sourceProductId ? `${t.productId}/${name}` : name;
+  const info = t.transitionInfo;
+  if (!info) return { target: `target ${target} (not scheduled)` };
+  const price = info.price?.currencyCode
+    ? `${formatMoney(info.price.units, info.price.nanos, info.price.currencyCode)} ${info.price.currencyCode}`
+    : undefined;
+  return {
+    target: `${info.transitionState ?? "-"} ${target}`,
+    ...(info.expectedTransitionTime && { at: info.expectedTransitionTime }),
+    ...(price && { price }),
+  };
 }

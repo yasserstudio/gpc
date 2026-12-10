@@ -69,15 +69,20 @@ describe("purchases subscription cancel-transition", () => {
     expect(JSON.parse(out)).toMatchObject({ productId: "premium", cancelled: true });
   });
 
-  it("is labelled experimental in help", async () => {
-    const { createProgram } = await import("../src/program.js");
-    const program = await createProgram();
-    const sub = program.commands
-      .find((c) => c.name() === "purchases")!
-      .commands.find((c) => c.name() === "subscription")!
-      .commands.find((c) => c.name() === "cancel-transition")!;
-    expect(sub.description()).toMatch(/experimental/i);
-  });
+  // Experimental per stability.md: Google documents no error responses beyond a
+  // stale etag and GPC has not recorded real ones yet.
+  it.each(["cancel-transition", "schedule-transition"])(
+    "%s is labelled experimental in help",
+    async (name) => {
+      const { createProgram } = await import("../src/program.js");
+      const program = await createProgram();
+      const sub = program.commands
+        .find((c) => c.name() === "purchases")!
+        .commands.find((c) => c.name() === "subscription")!
+        .commands.find((c) => c.name() === name)!;
+      expect(sub.description()).toMatch(/\(experimental\)/);
+    },
+  );
 
   it("is a money confirm: non-interactive without --yes exits 2 and sends nothing", async () => {
     const err = await failure(runCli("--no-interactive", ...cmd, "--product-id", "premium"));

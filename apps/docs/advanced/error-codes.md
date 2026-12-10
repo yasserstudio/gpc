@@ -347,12 +347,31 @@ Mostly emitted by `gpc purchases subscription target-offer` and `untarget-offer`
 
 ### SUBSCRIPTION_ETAG\_\* -- Etag Guard Errors
 
-Emitted by `gpc purchases subscription cancel-v2`, `cancel-transition` and `revoke` when `--etag` is passed. Google documents no specific response for a stale etag, so with an etag sent GPC reports a 409, a 412, or a 400 that is `ABORTED` or names the etag as a mismatch. A 400 `INVALID_ARGUMENT` (for example an etag still wrapped in quotes) passes through as `API_HTTP_400`. Google's text is always kept in `details`.
+Emitted by `gpc purchases subscription cancel-v2`, `revoke`, `cancel-transition` and `schedule-transition` when `--etag` is passed. For the two transition commands Google documents a stale etag as 400 `FAILED_PRECONDITION`, which GPC reports as `TRANSITION_PRECONDITION_FAILED` (below). For the others Google documents no specific response for a stale etag, so with an etag sent GPC reports a 409, a 412, or a 400 that is `ABORTED` or names the etag as a mismatch. A 400 `INVALID_ARGUMENT` (for example an etag still wrapped in quotes) passes through as `API_HTTP_400`. Google's text is always kept in `details`.
 
 | Code                         | Exit | Cause                                                                           | Fix                                                                                                                                                        |
 | ---------------------------- | ---- | ------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `SUBSCRIPTION_ETAG_MISMATCH` | 4    | Google rejected the request because the subscription no longer matches the etag | Re-run `gpc purchases subscription get <token>`, check its state, retry with the current etag. If an earlier attempt timed out it may already have applied |
 | `SUBSCRIPTION_ETAG_BLANK`    | 2    | `--etag` was passed empty                                                       | Pass the etag from `subscription get --output json`, or omit `--etag`                                                                                      |
+
+### TRANSITION\_\* -- Plan Transition Errors
+
+Emitted by `gpc purchases subscription schedule-transition` and `cancel-transition`. Both are [experimental](../reference/stability.md).
+
+| Code                             | Exit | Cause                                                                                                                                      | Fix                                                                                                                                |
+| -------------------------------- | ---- | ------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `TRANSITION_MODE_REQUIRED`       | 2    | `--mode` was not passed                                                                                                                    | Pass `--mode tentative` (can be cancelled) or `--mode definite` (can never be cancelled)                                           |
+| `TRANSITION_MODE_INVALID`        | 2    | `--mode` is not `tentative` or `definite`                                                                                                  | Use one of those two values                                                                                                        |
+| `TRANSITION_TIME_REQUIRED`       | 2    | Neither `--effective-after` nor `--in-days` was passed                                                                                     | Pass exactly one                                                                                                                   |
+| `TRANSITION_TIME_CONFLICT`       | 2    | Both `--effective-after` and `--in-days` were passed                                                                                       | Pass exactly one                                                                                                                   |
+| `TRANSITION_TIME_INVALID`        | 2    | The time is not RFC 3339 with a zone, or `--in-days` is not a whole number                                                                 | For example `2027-06-30T00:00:00Z` or `--in-days 365`                                                                              |
+| `TRANSITION_TIME_OUT_OF_RANGE`   | 2    | The time is not 30 to 397 days ahead (the message names the computed date)                                                                 | Pick a time inside Google's window                                                                                                 |
+| `TRANSITION_TARGET_MISSING`      | 4    | The purchase's base plan has no transition target                                                                                          | Set `transitionTargetConfig` on the base plan; it applies only to purchases made after it was set. Prepaid plans cannot transition |
+| `TRANSITION_ALREADY_SCHEDULED`   | 4    | A transition is already scheduled or in progress                                                                                           | Check it with `subscription get`; cancel a tentative one with `cancel-transition` first                                            |
+| `TRANSITION_ALREADY_COMPLETED`   | 4    | The purchase already transitioned once                                                                                                     | A purchase transitions once in its lifetime                                                                                        |
+| `TRANSITION_PRECONDITION_FAILED` | 4    | Google answered 400 FAILED_PRECONDITION: a stale `--etag`, or a transition that can no longer change (definite, or past the renewal order) | Re-read with `subscription get` and retry with the current etag; a definite transition can never be cancelled                      |
+
+`SUBSCRIPTION_LINE_ITEM_NOT_FOUND` (exit 2) also applies when `--product-id` is not on the purchase.
 
 ### WATCH\_\* -- Watch Errors
 

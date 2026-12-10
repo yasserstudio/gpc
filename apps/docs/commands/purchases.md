@@ -189,7 +189,7 @@ A new delayed charging optimization lets low-risk users keep access while paymen
 
 In table output, a subscription with per-user retention offers targeted at it shows a `targetedOffers` row, for example `retention-peruser-30off (activated 2026-12-03T15:04:05Z)`. JSON output keeps Google's `lineItems[].developerTargetedOffers` as returned.
 
-A subscription with a plan transition (for example after the subscriber accepted a retention offer, or on a student plan with a transition target) shows a `planTransition` row with the state, the target offer (or base plan) and the expected time, for example `IN_PROGRESS retention-50off-2m at 2026-12-15T10:00:00Z`. A base plan with a transition target reports that target even before anything is scheduled; the row then shows `-` as the state, for example `- standard-monthly`, meaning no transition is scheduled. The expected time can move later if the renewal shifts (pause, account hold). JSON output keeps `lineItems[].autoRenewingPlan.planTransitionDetails` as returned.
+A subscription with a plan transition (for example after the subscriber accepted a retention offer, or on a student plan with a transition target) shows a `planTransition` row with the state and the target offer (or base plan), for example `IN_PROGRESS retention-50off-2m`, plus a `transitionAt` row with the expected time and, once the transition is in progress, a `transitionPrice` row. The target names its subscription when it is a different one, for example `SCHEDULED premium_subscription/standard-monthly`. A base plan with a transition target reports that target even before anything is scheduled; the row then reads `target standard-monthly (not scheduled)`. The expected time can move later if the renewal shifts (pause, account hold). JSON output keeps `lineItems[].autoRenewingPlan.planTransitionDetails` as returned.
 
 ---
 
@@ -664,7 +664,29 @@ gpc purchases subscription cancel-transition "purchase-token-abc" \
   --yes
 ```
 
-To schedule a plan change, `@gpc-cli/api` exposes `schedulePlanTransition`. There is no CLI command for it. The request does not name the plan to move to: Google uses the transition target set on the base plan (`transitionTargetConfig`). It sets `earliestTransitionEffectiveTime` (Google requires 30 to 397 days ahead; the transition happens at the first renewal on or after it) and exactly one of `tentativeTransition: {}` (can be cancelled) or `definiteTransition: {}` (cannot). A purchase can have one transition at a time and transitions once in its lifetime.
+### `purchases subscription schedule-transition`
+
+Experimental. Schedule a move to the base plan's transition target (for example from a student plan to the standard plan).
+
+```bash
+gpc purchases subscription schedule-transition "purchase-token-abc" \
+  --product-id student_subscription \
+  --mode tentative \
+  --in-days 365 \
+  --app com.example.app
+```
+
+| Flag                       | Description                                                                                                                             |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `--product-id <id>`        | The subscription on the purchase to move (required)                                                                                     |
+| `--mode <mode>`            | `tentative` (can be cancelled until Google Play creates the renewal order) or `definite` (can never be cancelled). Required, no default |
+| `--effective-after <time>` | RFC 3339 time with a zone; the move happens at the first renewal on or after it                                                         |
+| `--in-days <n>`            | Days from now instead of `--effective-after` (pass exactly one)                                                                         |
+| `--etag <etag>`            | Apply only if the subscription has not changed since you read it                                                                        |
+
+GPC checks before sending anything: the time must be 30 to 397 days ahead, and it reads the purchase first and refuses if the product is not on it, its base plan has no transition target, or a transition is already scheduled or was completed. A transition target applies only to purchases made after it was set. Non-interactive runs need `--yes`; `--dry-run` prints the request without sending it.
+
+The request does not name the plan to move to: Google uses the transition target set on the base plan (`transitionTargetConfig`). It sets `earliestTransitionEffectiveTime` (Google requires 30 to 397 days ahead; the transition happens at the first renewal on or after it) and exactly one of `tentativeTransition: {}` (can be cancelled) or `definiteTransition: {}` (cannot). A purchase can have one transition at a time and transitions once in its lifetime.
 
 ---
 

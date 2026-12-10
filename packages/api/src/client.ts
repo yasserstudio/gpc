@@ -491,7 +491,10 @@ export interface PlayApiClient {
     activateOfferTargeting(packageName: string, token: string, offerId: string): Promise<void>;
     /** Remove a per-user offer targeting from one purchase. 204, idempotent. (Nov 2026) */
     deactivateOfferTargeting(packageName: string, token: string, offerId: string): Promise<void>;
-    /** Cancel an in-progress plan transition. Empty response. (rev 20261119, experimental) */
+    /**
+     * Cancel a tentative plan transition before Google Play creates its renewal
+     * order. Empty response. A stale etag is 400 FAILED_PRECONDITION. (Dec 2026, experimental)
+     */
     cancelPlanTransition(
       packageName: string,
       token: string,
@@ -499,7 +502,8 @@ export interface PlayApiClient {
     ): Promise<void>;
     /**
      * Schedule a plan transition to the base plan's transition target
-     * (`BasePlan.transitionTargetConfig`). SDK only, no CLI command.
+     * (`BasePlan.transitionTargetConfig`), 30 to 397 days ahead. CLI:
+     * `gpc purchases subscription schedule-transition`. (Dec 2026, experimental)
      */
     schedulePlanTransition(
       packageName: string,

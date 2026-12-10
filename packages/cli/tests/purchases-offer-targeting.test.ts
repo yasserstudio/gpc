@@ -264,6 +264,54 @@ describe("purchases subscription get shows a pending plan transition", () => {
     expect(out).toContain("2026-12-15T10:00:00Z");
   });
 
+  // Google's transition-plans guide: before scheduling, planTransitionDetails
+  // carries only the target; price appears once the state is IN_PROGRESS.
+  function student(planTransitionDetails: unknown) {
+    return {
+      lineItems: [
+        {
+          productId: "student-subscription",
+          autoRenewingPlan: { autoRenewEnabled: true, planTransitionDetails },
+        },
+      ],
+    };
+  }
+
+  async function row(planTransitionDetails: unknown): Promise<string> {
+    getClient.mockResolvedValue({
+      purchases: { getSubscriptionV2: vi.fn().mockResolvedValue(student(planTransitionDetails)) },
+    });
+    return runCli("purchases", "subscription", "get", "tok-1");
+  }
+
+  it("says not scheduled when the base plan only has a transition target", async () => {
+    const line = await row({ productId: "premium-subscription", basePlanId: "standard-monthly" });
+    expect(line).toContain("target premium-subscription/standard-monthly (not scheduled)");
+    expect(line).not.toContain("- standard-monthly");
+  });
+
+  it("omits the product when the target is in the same subscription", async () => {
+    const line = await row({ productId: "student-subscription", basePlanId: "standard-monthly" });
+    expect(line).toContain("target standard-monthly (not scheduled)");
+  });
+
+  it("shows the target price once the transition is in progress", async () => {
+    const line = await row({
+      productId: "premium-subscription",
+      basePlanId: "standard-monthly",
+      transitionInfo: {
+        transitionState: "IN_PROGRESS",
+        price: { currencyCode: "USD", units: "9", nanos: 990000000 },
+        expectedTransitionTime: "2026-11-01T12:00:00Z",
+      },
+    });
+    expect(line).toContain("IN_PROGRESS premium-subscription/standard-monthly");
+    expect(line).toContain("transitionAt");
+    expect(line).toContain("2026-11-01T12:00:00Z");
+    expect(line).toContain("9.99 USD");
+    expect(line).not.toContain("...");
+  });
+
   it("omits the row when there is no transition", async () => {
     getClient.mockResolvedValue({
       purchases: {
