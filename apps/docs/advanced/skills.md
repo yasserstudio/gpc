@@ -18,19 +18,15 @@ Agent skills work with any AI coding assistant that supports skill files:
 
 ## Installation
 
-Install the GPC skills using the built-in wizard:
+Install the GPC skills with:
 
 ```bash
 gpc install-skills
 ```
 
-The wizard lets you pick which skills to install and which AI agents to configure. You can also install directly:
+GPC fetches the gpc-skills commit pinned in your GPC version with `git`, checks it is that exact commit, and copies the skills into `.agents/skills/` and `.claude/skills/` in your project (`--global` for your home folder). No npm package runs during the install. See [`gpc install-skills`](../commands/install-skills) for options such as `--skill`, `--list` and installing from a fork.
 
-```bash
-npx skills add yasserstudio/gpc-skills
-```
-
-Skills are installed to `.agents/skills/` in your project root and automatically discovered by compatible assistants.
+The skills are also published for the `skills` CLI (`npx skills add yasserstudio/gpc-skills`), which installs the latest commit instead of the pinned one.
 
 ## Available Skills
 

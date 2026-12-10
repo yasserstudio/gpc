@@ -15,34 +15,46 @@ outline: deep
 gpc install-skills [options]
 ```
 
+GPC installs its agent skills from one reviewed commit of the [gpc-skills repository](https://github.com/yasserstudio/gpc-skills). Each GPC version pins a commit, fetches exactly that commit with `git`, checks that what it fetched is that commit, and copies the `gpc-*` skill folders into your project. No npm package runs during the install. Requires `git` on your PATH.
+
 ## Options
 
-| Option          | Description                                                   |
-| --------------- | ------------------------------------------------------------- |
-| `-l, --list`    | List available skills without installing                      |
-| `-y, --yes`     | Skip confirmation prompts                                     |
-| `-g, --global`  | Install skills globally (user-level) instead of project-level |
-| `--all`         | Install all skills to all agents without prompts              |
-| `--repo <repo>` | Custom skills repository (default: `yasserstudio/gpc-skills`) |
+| Option                | Description                                                               |
+| --------------------- | ------------------------------------------------------------------------- |
+| `-l, --list`          | List the skills in the pinned version without installing                  |
+| `-y, --yes`           | Skip the confirmation prompt                                              |
+| `-g, --global`        | Install under your home folder instead of the current project             |
+| `--all`               | Install every skill without prompting. Cannot be combined with `--skill`. |
+| `--skill <names...>`  | Install only these skills (default: all)                                  |
+| `--repo <owner/name>` | Custom GitHub skills repository (default: `yasserstudio/gpc-skills`)      |
+| `--ref <sha>`         | Full 40-character commit sha to install. Required with a custom `--repo`. |
+
+Add the global `--dry-run` flag to see the commit, skills and folders without fetching or writing anything:
+
+```bash
+gpc --dry-run install-skills
+```
+
+## Where skills go
+
+| Scope             | Folders                                     |
+| ----------------- | ------------------------------------------- |
+| Project (default) | `.agents/skills/` and `.claude/skills/`     |
+| `--global`        | `~/.agents/skills/` and `~/.claude/skills/` |
+
+`.agents/skills/` is read by most coding agents; `.claude/skills/` is where Claude Code looks. Each `gpc-*` folder GPC installs is replaced with the pinned copy. Other skills in those folders are left alone. If a skill folder is a symlink, GPC keeps the link, and if `.claude/skills` points at `.agents/skills`, the skills are written once.
 
 ## Examples
 
-### Interactive installation (recommended)
+### Install the pinned skills
 
 ```bash
 gpc install-skills
 ```
 
-The wizard walks you through:
+GPC prints the repository, the commit and the gpc-skills version, asks once, then lists what it installed and where.
 
-1. Cloning the skills repository
-2. Selecting which skills to install (15 available)
-3. Choosing target agents (Claude Code, Cursor, Copilot, etc.)
-4. Selecting installation scope (global or project)
-5. Security risk assessment review
-6. Confirmation and installation
-
-### List available skills
+### List the skills in this version
 
 ```bash
 gpc install-skills --list
@@ -54,45 +66,71 @@ gpc install-skills --list
 gpc install-skills --all
 ```
 
-### Global install with auto-confirm
+### Install two skills globally
 
 ```bash
-gpc install-skills -g -y
+gpc install-skills -g -y --skill gpc-release-flow gpc-preflight
 ```
+
+### Install from a fork
+
+```bash
+gpc install-skills --repo your-org/gpc-skills --ref 0123456789abcdef0123456789abcdef01234567
+```
+
+A custom repository always needs `--ref` with a full commit sha you have reviewed. Branch names, tags and short shas are refused because they can point at different code later.
+
+### JSON output
+
+```bash
+gpc install-skills --yes --output json
+```
+
+```json
+{
+  "repo": "yasserstudio/gpc-skills",
+  "ref": "a48d2188fd84ca51190159b1d91da0dbc95bffc3",
+  "version": "v1.37.1",
+  "installed": ["gpc-android-cli-interop", "gpc-ci-integration", "..."],
+  "targets": ["/path/to/project/.agents/skills", "/path/to/project/.claude/skills"],
+  "keptLinks": []
+}
+```
+
+### Update skills
+
+Skills move with GPC: update GPC (`gpc update`), then run `gpc install-skills` again to get the commit the new version pins. `gpc skills check` shows the installed versions.
+
+## Errors
+
+| Code                      | Exit | Meaning                                                                  |
+| ------------------------- | ---- | ------------------------------------------------------------------------ |
+| `SKILLS_REF_REQUIRED`     | 2    | A custom `--repo` was given without `--ref`                              |
+| `SKILLS_REF_INVALID`      | 2    | `--ref` is not a full 40-character lowercase commit sha                  |
+| `SKILLS_REPO_INVALID`     | 2    | `--repo` is not a GitHub `owner/name`                                    |
+| `SKILL_NOT_FOUND`         | 2    | A `--skill` name is not in that commit (nothing was written)             |
+| `GIT_NOT_FOUND`           | 1    | `git` is not installed or not on PATH                                    |
+| `SKILLS_PIN_MISMATCH`     | 1    | The fetched commit is not the requested one (nothing was written)        |
+| `SKILLS_COMMIT_NOT_FOUND` | 2    | The repository or the commit does not exist (check `--repo` and `--ref`) |
+| `SKILLS_FETCH_FAILED`     | 5    | The commit could not be fetched (network or git error)                   |
 
 ## Available Skills
 
-| Skill                    | Description                                                |
-| ------------------------ | ---------------------------------------------------------- |
-| `gpc-setup`              | Auth, config, profiles, `gpc doctor`                       |
-| `gpc-onboarding`         | First-run setup, `gpc quickstart`, interactive auth wizard |
-| `gpc-release-flow`       | Upload, releases, rollouts, promote                        |
-| `gpc-train`              | Automated staged rollout pipeline with gates               |
-| `gpc-metadata-sync`      | Store listings, images, Fastlane compat                    |
-| `gpc-vitals-monitoring`  | Crashes, ANR, reviews, reports                             |
-| `gpc-ci-integration`     | GitHub Actions, GitLab CI, exit codes                      |
-| `gpc-monetization`       | Subscriptions, IAP, offers, pricing, analytics             |
-| `gpc-user-management`    | Users, permissions, grants, testers                        |
-| `gpc-migrate-fastlane`   | Fastlane-to-GPC migration                                  |
-| `gpc-plugin-development` | Plugin SDK, hooks, permissions                             |
-| `gpc-troubleshooting`    | Exit codes, error catalog, debug                           |
-| `gpc-sdk-usage`          | @gpc-cli/api and @gpc-cli/auth as SDK                      |
-| `gpc-multi-app`          | Multiple apps, profiles, batch ops                         |
-| `gpc-security`           | Credential storage, rotation, audit                        |
+See [Agent Skills](../advanced/skills#available-skills) for the full list.
 
 ## How Skills Work
 
-Skills are structured guides installed to `.agents/skills/` that teach AI coding assistants how to use GPC. They are not plugins — they don't modify CLI behavior. Instead, they provide context and procedures that AI assistants follow when helping you with Google Play tasks.
+Skills are structured guides installed to `.agents/skills/` and `.claude/skills/` that teach AI coding assistants how to use GPC. They are not plugins and do not change how the CLI behaves. Instead, they provide context and procedures that AI assistants follow when helping you with Google Play tasks.
 
 Each skill contains:
 
-- `SKILL.md` — instructions and procedures
-- `references/` — detailed documentation for specific topics
-- `scripts/` — detection scripts for environment checks
-- `evals/` — test cases for skill quality
+- `SKILL.md`: instructions and procedures
+- `references/`: detailed documentation for specific topics
+- `scripts/`: detection scripts for environment checks
+- `evals/`: test cases for skill quality
 
 ## Related
 
-- [Agent Skills guide](../advanced/skills) — full documentation on skills
-- [Plugin Development](../advanced/plugins) — extend GPC with plugins
+- [Agent Skills guide](../advanced/skills): full documentation on skills
+- [Plugin Development](../advanced/plugins): extend GPC with plugins
 - [gpc-skills repository](https://github.com/yasserstudio/gpc-skills)

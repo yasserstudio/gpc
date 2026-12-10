@@ -203,12 +203,5 @@ describe("global flag collision regressions (GH #103)", () => {
     expect(writeFile).toHaveBeenCalledWith(expect.stringContaining("sys.apk"), expect.anything());
   });
 
-  it("install-skills -y forwards --yes to the skills installer", async () => {
-    await runCli("install-skills", "-y", "--list");
-    expect(execFileSync).toHaveBeenCalledWith(
-      "npx",
-      expect.arrayContaining(["--yes", "--list"]),
-      expect.anything(),
-    );
-  });
+  // install-skills -y: covered in install-skills-command.test.ts (real git, real copy).
 });

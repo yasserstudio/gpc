@@ -58,12 +58,6 @@ All `GPC_*` environment variables and external variables that GPC respects.
 | `GPC_GITHUB_TOKEN`    | `string`  | GitHub API token used by `gpc update` and `gpc changelog`. Raises rate limits and allows private assets. | —       |
 | `GITHUB_TOKEN`        | `string`  | Standard GitHub Actions token. Fallback when `GPC_GITHUB_TOKEN` is not set.                              | —       |
 
-## Agent Skills
-
-| Variable          | Type     | Description                                                                          | Default                                      |
-| ----------------- | -------- | ------------------------------------------------------------------------------------ | -------------------------------------------- |
-| `GPC_SKILLS_REPO` | `string` | Override the git repo URL used by `gpc install-skills`. Useful for forks or mirrors. | `https://github.com/yasserstudio/gpc-skills` |
-
 ## AI Translation (v0.9.63+)
 
 Only read when `gpc changelog generate --target play-store --ai` is invoked. GPC never imports the AI SDK deps otherwise — the cold-start budget is preserved for users who don't use this feature. The resolver auto-detects whichever key is set, in priority order from top to bottom:

@@ -383,11 +383,25 @@ Emitted by `gpc watch` (v0.9.67+).
 | ---------------------- | ---------------------- | --------------------------------- | --------------------------------------- |
 | `WATCH_WEBHOOK_FAILED` | Webhook returned error | Webhook endpoint returned non-2xx | Check the webhook URL and server status |
 
+### SKILLS\_\* -- Agent Skill Install Errors
+
+Emitted by `gpc install-skills`. The usage errors are raised before anything is fetched or written. See [install-skills](../commands/install-skills#errors).
+
+| Code                      | Exit | Cause                                                             | Fix                                                               |
+| ------------------------- | ---- | ----------------------------------------------------------------- | ----------------------------------------------------------------- |
+| `SKILLS_REPO_INVALID`     | 2    | `--repo` is not a GitHub `owner/name`                             | Pass the repository as `owner/name`                               |
+| `SKILLS_REF_REQUIRED`     | 2    | A custom `--repo` was given without `--ref`                       | Add `--ref <full commit sha>` so the install stays pinned         |
+| `SKILLS_REF_INVALID`      | 2    | `--ref` is not a full 40-character lowercase commit sha           | Copy the full sha from `git rev-parse <tag>`                      |
+| `SKILLS_COMMIT_NOT_FOUND` | 2    | The repository or the commit does not exist                       | Check `--repo` and `--ref`; the commit must be pushed             |
+| `SKILL_NOT_FOUND`         | 2    | A `--skill` name is not in that commit (nothing was written)      | Run `gpc install-skills --list` for the names                     |
+| `SKILLS_PIN_MISMATCH`     | 1    | The fetched commit is not the requested one (nothing was written) | Retry; if it repeats, report it, since the source may be tampered |
+| `SKILLS_FETCH_FAILED`     | 5    | The commit could not be fetched (network or git error)            | Check the network and proxy settings, then retry                  |
+
 ### GIT\_\* -- Git Subprocess Errors
 
 Exit code: `1`
 
-Emitted by any command that shells out to `git` (`gpc changelog generate`, `gpc publish --notes-from-git`, `gpc releases upload --notes-from-git`).
+Emitted by any command that shells out to `git` (`gpc changelog generate`, `gpc publish --notes-from-git`, `gpc releases upload --notes-from-git`, `gpc install-skills`).
 
 | Code             | Message                             | Cause                                         | Fix                                                |
 | ---------------- | ----------------------------------- | --------------------------------------------- | -------------------------------------------------- |

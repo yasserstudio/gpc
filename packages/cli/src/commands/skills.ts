@@ -20,6 +20,8 @@ export async function discoverInstalledSkills(overrideDir?: string): Promise<Ins
     ? [overrideDir]
     : [
         resolve(process.cwd(), ".agents/skills"),
+        resolve(process.cwd(), ".claude/skills"),
+        join(home, ".agents/skills"),
         join(home, ".claude/skills"),
         join(home, ".cursor/skills"),
         join(home, ".gemini/skills"),
@@ -103,7 +105,7 @@ export function registerSkillsCommand(program: Command): void {
 
       if (installed.length === 0) {
         console.log("No GPC skills found.");
-        console.log(`\nInstall with: npx skills add ${opts.repo ?? GPC_SKILLS_REPO}`);
+        console.log("\nInstall with: gpc install-skills");
         return;
       }
 
@@ -125,7 +127,9 @@ export function registerSkillsCommand(program: Command): void {
       );
 
       if (latest) {
-        console.log(`\n  Update all: npx skills add ${opts.repo ?? GPC_SKILLS_REPO}`);
+        console.log(
+          "\n  Update all: gpc update, then gpc install-skills (installs the version pinned in this GPC)",
+        );
       }
     });
 }

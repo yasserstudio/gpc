@@ -87,14 +87,14 @@ The handoff point is deterministic: once you have an AAB on disk, you're in Play
 
 Google's announcement standardizes `SKILL.md` as the agent-readable instruction format. Modular markdown, auto-triggered from prompt metadata, installable as a skill pack.
 
-GPC has shipped this exact pattern since v0.9.56. Both skill packs install via `npx skills`:
+GPC has shipped this exact pattern since v0.9.56. Each skill pack installs with its own CLI:
 
 ```bash
 # Android skills (from Google)
 android skills add --all
 
 # GPC skills (for the publishing half)
-npx skills add yasserstudio/gpc-skills
+gpc install-skills
 ```
 
 After both are installed, an agent has matching prompt-metadata triggers for every stage of the Android app lifecycle. A prompt like "ship this app to the internal track" routes to `gpc-release-flow`; "check crash rates" routes to `gpc-vitals-monitoring`; "scaffold a new Compose project" routes to Google's Compose skill.
@@ -147,8 +147,8 @@ GPC's 19 skills pick up where Google's stop: everything after you have an AAB on
 # Google's Android skills (via Android CLI)
 android skills add --all
 
-# GPC skills (via npx)
-npx skills add yasserstudio/gpc-skills
+# GPC skills (pinned to your GPC version)
+gpc install-skills
 ```
 
 Together, the two skill packs give an agent full coverage from project scaffold to staged rollout. There is no overlap: Google's `play-billing-library-version-upgrade` handles in-app billing Kotlin code, while GPC's `gpc-monetization` handles the publishing API for subscriptions and IAP products. Google's `android-cli` skill teaches agents the build/device commands, while GPC's 19 skills teach agents the publishing commands.

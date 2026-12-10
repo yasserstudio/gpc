@@ -1,91 +1,134 @@
-import type { Command } from "commander";
-import { execFileSync } from "node:child_process";
-
-const GPC_SKILLS_REPO = "yasserstudio/gpc-skills";
+import { Option, type Command } from "commander";
+import { homedir } from "node:os";
+import { formatOutput } from "@gpc-cli/core";
+import { getOutputFormat } from "../format.js";
+import { green, dim } from "../colors.js";
+import { requireConfirm } from "../prompt.js";
+import { isDryRun } from "../dry-run.js";
+import {
+  GPC_SKILLS_REPO,
+  checkoutSkills,
+  copySkills,
+  resolveSkillsSource,
+  skillTargets,
+} from "../skills-installer.js";
 
 const BANNER = `
  ██████╗ ██████╗  ██████╗
 ██╔════╝ ██╔══██╗██╔════╝    Agent Skills Installer
-██║  ███╗██████╔╝██║         16 skills for AI-assisted
+██║  ███╗██████╔╝██║         Skills for AI-assisted
 ██║   ██║██╔═══╝ ██║         Google Play workflows
 ╚██████╔╝██║     ╚██████╗
  ╚═════╝ ╚═╝      ╚═════╝
 `;
 
+interface InstallSkillsOptions {
+  list?: boolean;
+  global?: boolean;
+  all?: boolean;
+  skill?: string[];
+  repo?: string;
+  ref?: string;
+}
+
 export function registerInstallSkillsCommand(program: Command): void {
   program
     .command("install-skills")
-    .description("Install GPC agent skills for AI-assisted workflows")
-    .option("-l, --list", "List available skills without installing")
-    .option("-y, --yes", "Skip confirmation prompts")
-    .option("-g, --global", "Install skills globally (user-level)")
-    .option("--all", "Install all skills to all agents without prompts")
-    .option("--repo <repo>", "Custom skills repository", GPC_SKILLS_REPO)
-    .action((opts: Record<string, unknown>) => {
-      console.log(BANNER);
+    .description("Install GPC agent skills from a pinned, reviewed gpc-skills commit")
+    .option("-l, --list", "List the skills in the pinned version without installing")
+    .option("-y, --yes", "Skip the confirmation prompt")
+    .option("-g, --global", "Install under your home folder instead of the current project")
+    .addOption(new Option("--all", "Install every skill without prompting").conflicts("skill"))
+    .option("--skill <names...>", "Install only these skills (default: all)")
+    .option("--repo <owner/name>", `Custom skills repository (default: ${GPC_SKILLS_REPO})`)
+    .option("--ref <sha>", "Full commit sha to install (required with --repo)")
+    .action(async (opts: InstallSkillsOptions, cmd: Command) => {
+      const json = getOutputFormat(program, {}) === "json";
+      const source = resolveSkillsSource({ repo: opts.repo, ref: opts.ref });
+      const label = `${source.repo}@${source.ref.slice(0, 12)}${
+        source.version ? ` (${source.version})` : ""
+      }`;
 
-      const repo = (opts["repo"] as string) || GPC_SKILLS_REPO;
-      const args = ["skills", "add", repo];
+      if (!json) console.log(BANNER);
 
-      if (opts["list"]) {
-        args.push("--list");
-      }
-      // The root program's global -y/--yes wins during parsing, so the
-      // subcommand option never receives the flag — read both.
-      if (opts["yes"] || program.opts()["yes"]) {
-        args.push("--yes");
-      }
-      if (opts["global"]) {
-        args.push("--global");
-      }
-      if (opts["all"]) {
-        args.push("--all");
-      }
-
-      const allowedEnvKeys = new Set([
-        "PATH",
-        "HOME",
-        "USER",
-        "SHELL",
-        "TMPDIR",
-        "LANG",
-        "LC_ALL",
-        "NODE_ENV",
-        "NODE_PATH",
-        "NODE_OPTIONS",
-        "NODE_EXTRA_CA_CERTS",
-        "npm_config_registry",
-        "npm_config_cache",
-        "HTTPS_PROXY",
-        "HTTP_PROXY",
-        "NO_PROXY",
-        "https_proxy",
-        "http_proxy",
-        "no_proxy",
-      ]);
-      const safeEnv: Record<string, string> = {};
-      for (const [k, v] of Object.entries(process.env)) {
-        if (v !== undefined && allowedEnvKeys.has(k)) {
-          safeEnv[k] = v;
-        }
+      // Ask before any network or temp-dir work, so a declined or interrupted
+      // prompt leaves nothing behind.
+      const targets = skillTargets({
+        global: Boolean(opts.global),
+        cwd: process.cwd(),
+        home: homedir(),
+      });
+      if (!opts.list && isDryRun(cmd)) {
+        const plan = {
+          dryRun: true,
+          repo: source.repo,
+          ref: source.ref,
+          version: source.version,
+          skills: opts.skill ?? "all",
+          targets,
+        };
+        if (json) console.log(formatOutput(plan, "json"));
+        else
+          console.log(
+            `[dry-run] Would install ${plan.skills === "all" ? "all skills" : opts.skill!.join(", ")} from ${label} into ${targets.join(" and ")}. Nothing fetched or written.`,
+          );
+        return;
       }
 
+      if (!opts.list && !opts.all) {
+        const what = opts.skill ? opts.skill.join(", ") : "all skills";
+        await requireConfirm(`Install ${what} from ${label} into ${targets.join(" and ")}?`, cmd);
+      }
+
+      if (!json) console.log(`Fetching ${label} with git...`);
+      const checkout = checkoutSkills(source);
       try {
-        execFileSync("npx", args, {
-          stdio: "inherit",
-          env: safeEnv,
-        });
-      } catch (err: unknown) {
-        const exitCode = (err as { status?: number }).status ?? 1;
-        if (exitCode !== 0) {
-          const error = new Error("Skills installation failed.");
-          Object.assign(error, {
-            code: "INSTALL_FAILED",
-            exitCode,
-            suggestion: `Make sure npx is available and you have internet access.\nYou can also install manually: npx skills add ${repo}`,
-          });
-          throw error;
+        if (opts.list) {
+          if (json) {
+            console.log(
+              formatOutput(
+                { repo: source.repo, ref: checkout.ref, skills: checkout.skills },
+                "json",
+              ),
+            );
+            return;
+          }
+          const width = Math.max(...checkout.skills.map((s) => s.name.length), 5);
+          console.log(`\n${"SKILL".padEnd(width)}  VERSION`);
+          for (const s of checkout.skills) console.log(`${s.name.padEnd(width)}  ${s.version}`);
+          console.log(`\n${checkout.skills.length} skills at ${checkout.ref}`);
+          return;
         }
+
+        const result = copySkills(checkout, opts.skill, targets);
+
+        if (json) {
+          console.log(
+            formatOutput(
+              {
+                repo: source.repo,
+                ref: checkout.ref,
+                version: source.version,
+                installed: result.installed,
+                targets: result.targets,
+                keptLinks: result.keptLinks,
+              },
+              "json",
+            ),
+          );
+          return;
+        }
+
+        console.log("");
+        for (const name of result.installed) console.log(`  ${green("✓")} ${name}`);
+        console.log(`\nInstalled ${result.installed.length} skills into:`);
+        for (const t of result.targets) console.log(`  ${t}`);
+        for (const link of result.keptLinks) {
+          console.log(dim(`  kept existing link ${link}`));
+        }
+        console.log(`\nCommit: ${checkout.ref}`);
+      } finally {
+        checkout.cleanup();
       }
     });
 }

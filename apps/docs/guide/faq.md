@@ -119,7 +119,7 @@ Yes. GPC ships 19 agent skills that teach AI coding assistants (Claude Code, Cur
 gpc install-skills
 ```
 
-The interactive wizard lets you pick skills and target agents. See [Agent Skills](../advanced/skills) for the full list.
+It copies the skills pinned in your GPC version into `.agents/skills/` and `.claude/skills/`. See [Agent Skills](../advanced/skills) for the full list.
 
 ### What Google Play APIs does GPC cover?
 

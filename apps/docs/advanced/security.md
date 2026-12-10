@@ -363,21 +363,22 @@ GPC does **not** depend on `axios`, `node-fetch`, `got`, or any HTTP client libr
 
 ### Protections in place
 
-| Layer                           | What it does                                                                                           |
-| ------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| `min-release-age=7` in `.npmrc` | Blocks packages published less than 7 days ago. Would have prevented the axios attack.                 |
-| `pnpm-lock.yaml`                | Exact version pinning. No unexpected upgrades on install.                                              |
-| `pnpm.onlyBuiltDependencies`    | Allowlists which packages may run install scripts. Prevents malicious `postinstall` code from running. |
-| Socket.dev CI scan              | Runs `socket ci` on every PR. Blocks merges when critical supply chain alerts are detected.            |
-| Socket.dev GitHub App           | Inline PR comments when risky dependencies are added. Configured via `socket.yml`.                     |
-| `pnpm audit` in CI              | Checks for known CVEs (moderate+) on every pull request.                                               |
-| GitHub Actions SHA pins         | All action references pinned to commit hashes, not mutable version tags.                               |
-| SBOM (CycloneDX)                | Software bill of materials generated and archived on every npm release.                                |
-| CODEOWNERS                      | Security-sensitive paths (workflows, auth, .npmrc) require explicit review.                            |
-| Dependabot                      | Weekly security update PRs (direct dependencies only, actions grouped).                                |
-| Socket CLI wrapper              | Scans every local `npm install` and `npx` for malware, typosquats, and suspicious behavior.            |
-| CodeQL                          | Static analysis on every push for JS/TS vulnerabilities.                                               |
-| GitHub secret scanning          | Blocks pushes containing 200+ secret patterns.                                                         |
+| Layer                           | What it does                                                                                               |
+| ------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `min-release-age=7` in `.npmrc` | Blocks packages published less than 7 days ago. Would have prevented the axios attack.                     |
+| `pnpm-lock.yaml`                | Exact version pinning. No unexpected upgrades on install.                                                  |
+| `pnpm.onlyBuiltDependencies`    | Allowlists which packages may run install scripts. Prevents malicious `postinstall` code from running.     |
+| Socket.dev CI scan              | Runs `socket ci` on every PR. Blocks merges when critical supply chain alerts are detected.                |
+| Socket.dev GitHub App           | Inline PR comments when risky dependencies are added. Configured via `socket.yml`.                         |
+| `pnpm audit` in CI              | Checks for known CVEs (moderate+) on every pull request.                                                   |
+| Pinned agent skills             | `gpc install-skills` fetches one reviewed gpc-skills commit with `git`, verifies it, and runs no npm code. |
+| GitHub Actions SHA pins         | All action references pinned to commit hashes, not mutable version tags.                                   |
+| SBOM (CycloneDX)                | Software bill of materials generated and archived on every npm release.                                    |
+| CODEOWNERS                      | Security-sensitive paths (workflows, auth, .npmrc) require explicit review.                                |
+| Dependabot                      | Weekly security update PRs (direct dependencies only, actions grouped).                                    |
+| Socket CLI wrapper              | Scans every local `npm install` and `npx` for malware, typosquats, and suspicious behavior.                |
+| CodeQL                          | Static analysis on every push for JS/TS vulnerabilities.                                                   |
+| GitHub secret scanning          | Blocks pushes containing 200+ secret patterns.                                                             |
 
 ### Socket.dev security score
 
